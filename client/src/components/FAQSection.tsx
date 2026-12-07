@@ -27,6 +27,7 @@ const FAQSection = () => {
           {faqs.map((faq, index) => (
             <AnimatedElement key={index} delay={0.05 * index}>
               <div className="overflow-hidden rounded-2xl border border-white/8 bg-white/2.5">
+                <h3>
                 <button
                   onClick={() => toggleFAQ(index)}
                   className="flex min-h-16 w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-white/4 sm:px-6"
@@ -38,6 +39,7 @@ const FAQSection = () => {
                     +
                   </span>
                 </button>
+                </h3>
                 <div
                   id={`faq-answer-${index}`}
                   className={`overflow-hidden transition-all duration-500 ${openIndex === index ? 'max-h-320 pb-5' : 'max-h-0'}`}
