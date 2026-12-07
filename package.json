@@ -25,7 +25,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-icons": "^5.7.0",
-    "tailwind-merge": "^3.6.0",
+    "tailwind-merge": "^3.7.2",
     "tailwindcss-animate": "^1.0.7",
     "wouter": "^3.10.0"
   },
@@ -41,7 +41,7 @@
     "@vitejs/plugin-react": "^6.0.5",
     "htmlparser2": "12.0.0",
     "knip": "^6.49.0",
-    "marked": "^18.3.0",
+    "marked": "^18.4.0",
     "postcss": "^8.5.34",
     "sanitize-html": "^2.18.1",
     "tailwindcss": "^4.3.5",
