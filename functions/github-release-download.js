@@ -1,6 +1,15 @@
 const DEFAULT_ALLOWED_ORIGIN = 'https://primebuild.website';
 const GITHUB_API_BASE = 'https://api.github.com';
 const MAX_REDIRECT_HOPS = 5;
+const CACHE_SECONDS = 300;
+
+// Keep in sync with the apps in client/src/components/AppsSection.tsx.
+const ALLOWED_REPOSITORIES = new Set([
+  'PrimeBuild-pc/ThreadPilot',
+  'PrimeBuild-pc/LightCrosshair',
+  'PrimeBuild-pc/TweakHub',
+  'PrimeBuild-pc/ZapTweaks',
+]);
 
 const ALLOWED_GITHUB_HOSTS = new Set([
   'github.com',
@@ -45,6 +54,8 @@ function getAllowedCorsOrigin(request, env) {
 function jsonHeaders(allowOrigin) {
   const headers = {
     'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
     Vary: 'Origin',
   };
 
@@ -62,10 +73,6 @@ function jsonResponse(payload, status, allowOrigin = null) {
     status,
     headers: jsonHeaders(allowOrigin),
   });
-}
-
-function isValidRepoPart(value) {
-  return /^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(value);
 }
 
 function isAllowedGitHubHost(hostname) {
@@ -258,7 +265,7 @@ export const onRequestGet = async (context) => {
   const owner = (requestUrl.searchParams.get('owner') || '').trim();
   const repo = (requestUrl.searchParams.get('repo') || '').trim();
 
-  if (!isValidRepoPart(owner) || !isValidRepoPart(repo)) {
+  if (!ALLOWED_REPOSITORIES.has(`${owner}/${repo}`)) {
     return jsonResponse(
       {
         success: false,
@@ -272,10 +279,16 @@ export const onRequestGet = async (context) => {
   const releasePageUrl = getReleasePageUrl(owner, repo);
   const releasesApiUrl = `${GITHUB_API_BASE}/repos/${owner}/${repo}/releases`;
 
+  const cacheKey = `${requestUrl.origin}${requestUrl.pathname}?owner=${owner}&repo=${repo}`;
+
   try {
+    const cached = await caches.default.match(cacheKey);
+    if (cached) return jsonResponse(await cached.json(), 200, allowOrigin);
+
+    // Workers rejects redirect: 'error'; 'manual' leaves a 3xx as a non-ok response.
     // The public resolver must never expose releases accessible only with the server token.
     const repositoryResponse = await fetch(`${GITHUB_API_BASE}/repos/${owner}/${repo}`, {
-      headers: getGitHubApiHeaders(env), redirect: 'error', signal: AbortSignal.timeout(10000),
+      headers: getGitHubApiHeaders(env), redirect: 'manual', signal: AbortSignal.timeout(10000),
     });
     if (!repositoryResponse.ok || (await repositoryResponse.json()).private !== false) {
       return jsonResponse({ success: false, error: 'Public repository unavailable' }, 404, allowOrigin);
@@ -283,7 +296,7 @@ export const onRequestGet = async (context) => {
     const releasesResponse = await fetch(releasesApiUrl, {
       method: 'GET',
       headers: getGitHubApiHeaders(env),
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(10000),
     });
 
@@ -355,17 +368,17 @@ export const onRequestGet = async (context) => {
 
     const downloadUrl = await resolveGitHubOnlyRedirectChain(selectedAsset.url, env);
 
-    return jsonResponse(
-      {
-        success: true,
-        releaseTag: latestRelease.tag_name || null,
-        assetName: selectedAsset.name || null,
-        downloadUrl,
-        releasePageUrl,
-      },
-      200,
-      allowOrigin
-    );
+    const payload = {
+      success: true,
+      releaseTag: latestRelease.tag_name || null,
+      assetName: selectedAsset.name || null,
+      downloadUrl,
+      releasePageUrl,
+    };
+    context.waitUntil(caches.default.put(cacheKey, Response.json(payload, {
+      headers: { 'Cache-Control': `max-age=${CACHE_SECONDS}` },
+    })));
+    return jsonResponse(payload, 200, allowOrigin);
   } catch (error) {
     console.error('github-release-download error', error);
     return jsonResponse(
