@@ -4,6 +4,8 @@ updates:
     directory: "/"
     schedule:
       interval: "daily"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     groups:
       npm-majors:
@@ -15,3 +17,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
+    # init, autobuild and analyze must share one version or CodeQL fails.
+    groups:
+      codeql-action:
+        patterns: ["github/codeql-action/*"]

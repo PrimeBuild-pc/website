@@ -2,14 +2,16 @@ import assert from 'node:assert/strict';
 import { onRequestPost } from '../functions/contact.js';
 
 const resendPayloads = [];
+let turnstileHostname = 'primebuild.website';
+let resendStatus = 200;
 globalThis.fetch = async (url, options) => {
   if (String(url).includes('siteverify')) {
-    return Response.json({ success: true });
+    return Response.json({ success: true, hostname: turnstileHostname });
   }
 
   if (url === 'https://api.resend.com/emails') {
     resendPayloads.push(JSON.parse(options.body));
-    return Response.json({ id: `email-${resendPayloads.length}` });
+    return Response.json({ id: `email-${resendPayloads.length}` }, { status: resendStatus });
   }
 
   throw new Error(`Unexpected request: ${url}`);
@@ -64,4 +66,26 @@ for (const [body, expected] of [['null',400], ['[]',400], ['{"name":{}}',400], [
   assert.equal((await onRequestPost({request:invalid,env})).status,expected);
 }
 assert.equal(resendPayloads.length,2,'Invalid input must not send email');
+
+const send = (fields, url = 'https://primebuild.website/contact', testEnv = env) => onRequestPost({ env: testEnv, request: new Request(url, {
+  method: 'POST',
+  headers: { Origin: 'https://primebuild.website' },
+  body: JSON.stringify({ name: 'Test', email: 'cliente@example.com', subject: 'PC', message: 'riga 1\nriga 2', turnstileToken: 'valid-token', ...fields }),
+}) });
+assert.equal((await send({ subject: 'PC\r\nBcc: a@example.com\u2028X: 1\u0085Y: 2' })).status, 200);
+assert.equal(resendPayloads[2].subject, '[PRIMO CONTATTO] PC Bcc: a@example.com X: 1 Y: 2');
+assert.match(resendPayloads[2].text, /riga 1\nriga 2/);
+for (const email of ['a\u0000b@example.com', 'a\u0085b@example.com', 'x<a@example.com', 'a,b@example.com']) {
+  assert.equal((await send({ email })).status, 400);
+}
+assert.equal((await send({}, 'https://website-6al.pages.dev/contact')).status, 403);
+turnstileHostname = 'evil.example';
+assert.equal((await send({})).status, 400);
+turnstileHostname = 'primebuild.website';
+assert.equal(resendPayloads.length, 4, 'Rejected requests must not send email');
+resendStatus = 500;
+const originalError = console.error;
+console.error = () => {};
+assert.equal((await send({}, undefined, { ...env, EMAIL_STRICT: undefined })).status, 502, 'A lost message must not report success');
+console.error = originalError;
 console.log('Contact email flow, JSON types and body limit checks passed.');
