@@ -44,4 +44,26 @@ for (const query of ['owner=..&repo=ThreadPilot', 'owner=microsoft&repo=vscode']
   assert.equal((await onRequestGet({request:new Request(`https://primebuild.website/github-release-download?${query}`),env})).status,400);
 }
 assert.equal(calls.length,0);
-console.log('Release resolver: public download, private denial, token confinement and redirect boundaries passed.');
+// API refused (rate limit, bad token): resolve from the public pages, without the token.
+const pages = 'https://github.com/PrimeBuild-pc/ThreadPilot/releases';
+const download = '/PrimeBuild-pc/ThreadPilot/releases/download/v1/';
+let latestStatus = 302;
+globalThis.fetch = async (url, options) => {
+  calls.push(String(url));
+  if (url === repoUrl) return new Response(null, { status: 403 });
+  assert.equal(options.headers.Authorization, undefined, 'Token must stay on api.github.com');
+  if (url === pages + '/latest') return new Response(null, { status: latestStatus, headers: latestStatus === 302 ? { Location: pages + '/tag/v1' } : {} });
+  if (url === pages + '/expanded_assets/v1') return new Response(['SHA256SUMS.txt', 'app.zip', 'app-setup.exe', 'app-setup.exe.sha256'].map(name => `<a href="${download}${name}">`).join('') + '<a href="/evil/repo/releases/download/v1/setup.msi">');
+  throw new Error('Unexpected fetch');
+};
+try {
+  console.error = () => {};
+  cache = new Map();
+  calls = [];
+  const fallback = await (await onRequestGet({request,env,waitUntil})).json();
+  assert.equal(fallback.downloadUrl, 'https://github.com' + download + 'app-setup.exe');
+  cache = new Map();
+  latestStatus = 404;
+  assert.equal((await onRequestGet({request,env,waitUntil})).status,404);
+} finally { console.error = originalError; }
+console.log('Release resolver: public download, private denial, token confinement and redirect boundaries and API-failure fallback passed.');
