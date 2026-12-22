@@ -28,7 +28,7 @@ const trackEvent = (
 export const trackDownload = (appName: string, url: string): void => {
   trackEvent('download_click', {
     app_name: appName,
-    download_url: url,
+    download_url: url.split('?')[0], // signed release URLs carry temporary credentials in the query
     event_category: 'Downloads'
   });
 };
@@ -105,7 +105,7 @@ export const initializeAnalytics = (): void => {
   window.gtag('js', new Date());
   window.gtag('config', 'G-PGN2C39W72', {
     anonymize_ip: true,
-    cookie_flags: 'SameSite=None;Secure'
+    cookie_flags: 'SameSite=Lax;Secure'
   });
 
   // Load gtag.js script

@@ -111,16 +111,8 @@ const ContactSection = () => {
 
     setIsSubmitting(true);
 
-    // Use the Cloudflare Pages endpoint
-    // For primebuild.website (hosted on GitHub Pages), call Cloudflare Pages function
-    // For pages.dev domains, use relative endpoint
-    const isGitHubPages = window.location.hostname === 'primebuild.website';
-    const endpoint = isGitHubPages
-      ? 'https://website-6al.pages.dev/contact'
-      : '/contact';
-
     try {
-      const res = await fetch(endpoint, {
+      const res = await fetch('/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -6,7 +6,6 @@ interface GitHubRepositoryConfig {
 interface GitHubDownloadApiResponse {
   success: boolean;
   downloadUrl?: string;
-  releasePageUrl?: string;
   error?: string;
 }
 
@@ -35,17 +34,6 @@ export function buildGitHubRepoUrl(owner: string, repo: string): string {
 
 export function buildGitHubReleasesUrl(owner: string, repo: string): string {
   return `${buildGitHubRepoUrl(owner, repo)}/releases`;
-}
-
-function getResolverEndpoint(): string {
-  if (typeof window === 'undefined') {
-    return '/github-release-download';
-  }
-
-  const isGitHubPages = window.location.hostname === 'primebuild.website';
-  return isGitHubPages
-    ? 'https://website-6al.pages.dev/github-release-download'
-    : '/github-release-download';
 }
 
 function isValidResolvedDownloadUrl(url: string): boolean {
@@ -82,11 +70,10 @@ export async function resolveLatestReleaseDownload(
     };
   }
 
-  const endpoint = getResolverEndpoint();
   const params = new URLSearchParams({ owner: config.owner, repo: config.repo });
 
   try {
-    const response = await fetch(`${endpoint}?${params.toString()}`, {
+    const response = await fetch(`/github-release-download?${params.toString()}`, {
       method: 'GET',
       headers: {
         Accept: 'application/json',
@@ -94,13 +81,12 @@ export async function resolveLatestReleaseDownload(
     });
 
     const payload = (await response.json().catch(() => ({}))) as GitHubDownloadApiResponse;
-    const responseReleasePage = payload.releasePageUrl || releasePageUrl;
 
     if (!response.ok || !payload.success || !payload.downloadUrl) {
       return {
         success: false,
-        downloadUrl: responseReleasePage,
-        releasePageUrl: responseReleasePage,
+        downloadUrl: releasePageUrl,
+        releasePageUrl,
         error: payload.error || 'Download non disponibile al momento.',
       };
     }
@@ -108,8 +94,8 @@ export async function resolveLatestReleaseDownload(
     if (!isValidResolvedDownloadUrl(payload.downloadUrl)) {
       return {
         success: false,
-        downloadUrl: responseReleasePage,
-        releasePageUrl: responseReleasePage,
+        downloadUrl: releasePageUrl,
+        releasePageUrl,
         error: 'URL di download non valido.',
       };
     }
@@ -117,7 +103,7 @@ export async function resolveLatestReleaseDownload(
     return {
       success: true,
       downloadUrl: payload.downloadUrl,
-      releasePageUrl: responseReleasePage,
+      releasePageUrl,
     };
   } catch {
     return {
