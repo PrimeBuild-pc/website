@@ -1,6 +1,6 @@
 name: Dependabot patch merge
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
     types: [opened, reopened, synchronize, ready_for_review]
 permissions: {}
@@ -10,7 +10,8 @@ concurrency:
 jobs:
   merge:
     if: >-
-      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.user.id == 49699333 &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       startsWith(github.event.pull_request.head.ref, 'dependabot/npm_and_yarn/') &&
       !github.event.pull_request.draft
@@ -34,6 +35,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          base=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)
+          if [[ $(gh api "repos/$GH_REPO/compare/$base...${HEAD_SHA}" --jq .status) != ahead ]]; then
+            echo "The pull request must be brought up to date with main."
+            exit 0
+          fi
           files=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" --jq '.[].filename')
           if ! grep -Fxq 'package-lock.json' <<< "$files" ||
              grep -Evqx 'package(-lock)?\.json' <<< "$files"; then
@@ -41,8 +47,10 @@ jobs:
             exit 0
           fi
           for attempt in {1..45}; do
-            current=$(gh pr view "$PR" --json headRefOid,state)
-            if ! jq -e --arg sha "$HEAD_SHA" '.state == "OPEN" and .headRefOid == $sha' <<< "$current" >/dev/null; then
+            current=$(gh api "repos/$GH_REPO/pulls/$PR")
+            if ! jq -e --arg sha "$HEAD_SHA" '
+                .state == "open" and (.draft | not) and .head.sha == $sha and .base.ref == "main"
+              ' <<< "$current" >/dev/null; then
               echo "The PR changed while checks were running."
               exit 0
             fi
@@ -53,8 +61,14 @@ jobs:
               passed("Verify website"; 15368) and passed("Cloudflare Pages"; 85455)
               and passed("Analyze (javascript-typescript)"; 15368)
             ' <<< "$checks" >/dev/null; then
-              gh pr review "$PR" --approve --body "Verifica sito, CodeQL e preview Cloudflare completati."
-              gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA" --delete-branch
+              if [[ $(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha) != "$base" ]]; then
+                echo "Main changed while checks were running."
+                exit 0
+              fi
+              gh api --method POST "repos/$GH_REPO/pulls/$PR/reviews" \
+                -f event=APPROVE -f "commit_id=$HEAD_SHA" --jq .state
+              gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA"
+              [[ $(gh api "repos/$GH_REPO/pulls/$PR" --jq .merged) == true ]]
               gh workflow run deploy.yml --ref main
               exit 0
             fi
