@@ -43,6 +43,8 @@ function getAllowedCorsOrigin(request, env) {
 function jsonHeaders(allowOrigin) {
   const headers = {
     'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
     Vary: 'Origin',
   };
 
@@ -64,6 +66,11 @@ function jsonResponse(payload, status, allowOrigin = null) {
 
 function clean(value, max) {
   return value ? String(value).trim().slice(0, max) : '';
+}
+
+// Header-bound fields must stay on one line: CR/LF or Unicode separators could inject email headers.
+function cleanLine(value, max) {
+  return clean(String(value || '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' '), max);
 }
 
 function escapeHtml(value) {
@@ -137,7 +144,7 @@ Team Prime Build`;
   return { subject, text, html };
 }
 
-async function verifyTurnstileToken(request, env, token, debugEnabled) {
+async function verifyTurnstileToken(request, env, token, hostname, debugEnabled) {
   const secret = env.TURNSTILE_SECRET_KEY;
   if (!secret) {
     return { ok: false, status: 503, error: 'Turnstile not configured' };
@@ -169,9 +176,9 @@ async function verifyTurnstileToken(request, env, token, debugEnabled) {
     }
 
     const verifyData = await verifyResp.json();
-    if (!verifyData.success) {
+    if (!verifyData.success || verifyData.hostname !== hostname) {
       if (debugEnabled) {
-        console.debug('Turnstile verify errors:', verifyData['error-codes'] || []);
+        console.debug('Turnstile verify errors:', verifyData['error-codes'] || [], verifyData.hostname);
       }
       return { ok: false, status: 400, error: 'Turnstile validation failed' };
     }
@@ -187,10 +194,11 @@ export const onRequestPost = async (context) => {
   const { request, env } = context;
   const start = Date.now();
   const allowOrigin = getAllowedCorsOrigin(request, env);
-  const strictEmail = env.EMAIL_STRICT === '1';
+  const strictEmail = env.EMAIL_STRICT !== '0';
   const debugEnabled = env.DEBUG === '1';
 
-  if (!allowOrigin) {
+  // Same-origin only: the *.pages.dev alias would bypass the rate limit on the main domain.
+  if (!allowOrigin || allowOrigin !== new URL(request.url).origin) {
     return jsonResponse({ success: false, error: 'Origin not allowed' }, 403);
   }
 
@@ -229,9 +237,9 @@ export const onRequestPost = async (context) => {
       return jsonResponse({ success: true, skipped: true }, 200, allowOrigin);
     }
 
-    const name = clean(data.name, 100);
-    const email = clean(data.email, 254);
-    const subject = clean(data.subject, 150);
+    const name = cleanLine(data.name, 100);
+    const email = cleanLine(data.email, 254);
+    const subject = cleanLine(data.subject, 150);
     const message = clean(data.message, 5000);
     const turnstileToken = clean(data.turnstileToken, 4096);
 
@@ -239,11 +247,11 @@ export const onRequestPost = async (context) => {
       return jsonResponse({ success: false, error: 'Missing fields' }, 400, allowOrigin);
     }
 
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    if (!/^[^@\s<>,;:"]+@[^@\s<>,;:"]+\.[^@\s<>,;:"]+$/.test(email)) {
       return jsonResponse({ success: false, error: 'Invalid email' }, 400, allowOrigin);
     }
 
-    const turnstileCheck = await verifyTurnstileToken(request, env, turnstileToken, debugEnabled);
+    const turnstileCheck = await verifyTurnstileToken(request, env, turnstileToken, new URL(allowOrigin).hostname, debugEnabled);
     if (!turnstileCheck.ok) {
       return jsonResponse({ success: false, error: turnstileCheck.error }, turnstileCheck.status, allowOrigin);
     }
