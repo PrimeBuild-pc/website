@@ -253,6 +253,42 @@ async function resolveGitHubOnlyRedirectChain(initialUrl, env) {
   throw new Error('Redirect limit exceeded');
 }
 
+// Public github.com pages: no token, no API quota, and private repositories answer 404.
+// shortcut: parses GitHub's HTML and skips prereleases; used only when the API refuses the request.
+async function resolveFromGitHubPages(owner, repo) {
+  const releasesUrl = getReleasePageUrl(owner, repo);
+  const options = () => ({
+    headers: { 'User-Agent': 'primebuild-release-resolver' },
+    redirect: 'manual',
+    signal: AbortSignal.timeout(10000),
+  });
+
+  const latest = await fetch(`${releasesUrl}/latest`, options());
+  const location = latest.headers.get('Location') || '';
+  const tagPrefix = `${releasesUrl}/tag/`;
+  if (!location.startsWith(tagPrefix)) return null;
+
+  const tag = location.slice(tagPrefix.length);
+  const page = await fetch(`${releasesUrl}/expanded_assets/${tag}`, options());
+  if (!page.ok) return null;
+
+  const downloadPrefix = `/${owner}/${repo}/releases/download/${tag}/`;
+  const asset = [...(await page.text()).matchAll(/href="([^"]+)"/g)]
+    .map(([, href]) => href)
+    .filter((href) => href.startsWith(downloadPrefix))
+    .map((href) => ({ name: decodeURIComponent(href.slice(downloadPrefix.length)), href }))
+    .sort(compareAssets)[0];
+  if (!asset) return null;
+
+  return {
+    success: true,
+    releaseTag: decodeURIComponent(tag),
+    assetName: asset.name,
+    downloadUrl: new URL(asset.href, releasesUrl).toString(),
+    releasePageUrl: releasesUrl,
+  };
+}
+
 export const onRequestGet = async (context) => {
   const { request, env } = context;
   const allowOrigin = getAllowedCorsOrigin(request, env);
@@ -281,6 +317,20 @@ export const onRequestGet = async (context) => {
 
   const cacheKey = `${requestUrl.origin}${requestUrl.pathname}?owner=${owner}&repo=${repo}`;
 
+  const succeed = (payload) => {
+    context.waitUntil(caches.default.put(cacheKey, Response.json(payload, {
+      headers: { 'Cache-Control': `max-age=${CACHE_SECONDS}` },
+    })));
+    return jsonResponse(payload, 200, allowOrigin);
+  };
+
+  // A rate limit or a bad token must not break downloads of public releases.
+  const fallBack = async (apiResponse, error, status) => {
+    console.error('GitHub API refused the request', apiResponse.status, apiResponse.headers.get('X-RateLimit-Remaining'));
+    const payload = await resolveFromGitHubPages(owner, repo);
+    return payload ? succeed(payload) : jsonResponse({ success: false, error, releasePageUrl }, status, allowOrigin);
+  };
+
   try {
     const cached = await caches.default.match(cacheKey);
     if (cached) return jsonResponse(await cached.json(), 200, allowOrigin);
@@ -290,7 +340,10 @@ export const onRequestGet = async (context) => {
     const repositoryResponse = await fetch(`${GITHUB_API_BASE}/repos/${owner}/${repo}`, {
       headers: getGitHubApiHeaders(env), redirect: 'manual', signal: AbortSignal.timeout(10000),
     });
-    if (!repositoryResponse.ok || (await repositoryResponse.json()).private !== false) {
+    if (!repositoryResponse.ok) {
+      return await fallBack(repositoryResponse, 'Public repository unavailable', 404);
+    }
+    if ((await repositoryResponse.json()).private !== false) {
       return jsonResponse({ success: false, error: 'Public repository unavailable' }, 404, allowOrigin);
     }
     const releasesResponse = await fetch(releasesApiUrl, {
@@ -301,14 +354,10 @@ export const onRequestGet = async (context) => {
     });
 
     if (!releasesResponse.ok) {
-      return jsonResponse(
-        {
-          success: false,
-          error: releasesResponse.status === 404 ? 'Repository not found' : 'GitHub API request failed',
-          releasePageUrl,
-        },
-        releasesResponse.status === 404 ? 404 : 502,
-        allowOrigin
+      return await fallBack(
+        releasesResponse,
+        releasesResponse.status === 404 ? 'Repository not found' : 'GitHub API request failed',
+        releasesResponse.status === 404 ? 404 : 502
       );
     }
 
@@ -368,17 +417,13 @@ export const onRequestGet = async (context) => {
 
     const downloadUrl = await resolveGitHubOnlyRedirectChain(selectedAsset.url, env);
 
-    const payload = {
+    return succeed({
       success: true,
       releaseTag: latestRelease.tag_name || null,
       assetName: selectedAsset.name || null,
       downloadUrl,
       releasePageUrl,
-    };
-    context.waitUntil(caches.default.put(cacheKey, Response.json(payload, {
-      headers: { 'Cache-Control': `max-age=${CACHE_SECONDS}` },
-    })));
-    return jsonResponse(payload, 200, allowOrigin);
+    });
   } catch (error) {
     console.error('github-release-download error', error);
     return jsonResponse(
