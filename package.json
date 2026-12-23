@@ -45,7 +45,7 @@
     "postcss": "^8.5.34",
     "sanitize-html": "^2.18.1",
     "tailwindcss": "^4.3.5",
-    "tsx": "^4.23.12",
+    "tsx": "^4.23.16",
     "typescript": "7.0.2",
     "vite": "^8.4.4"
   },
