@@ -55,6 +55,11 @@
     {
       "before": "36. [Tiny11 Builder](https://github.com/ntdevlabs/tiny11builder) e [documentazione di NTLite](https://ntlite.com/docs/).",
       "after": "36. [Tiny11 Builder](https://github.com/ntdevlabs/tiny11builder) e [documentazione di NTLite](https://ntlite.com/docs/).\n37. [Video sul setup di Windows 11 LTSC](https://www.youtube.com/watch?v=e6meKnEkzuU). Trascrizione fornita. Le scelte di interfaccia sono preferenze personali.\n38. Microsoft Learn, [Windows Enterprise LTSC](https://learn.microsoft.com/en-us/windows/whats-new/ltsc/overview).\n39. Microsoft Support, [estensioni dei file](https://support.microsoft.com/en-au/windows/experience/storage-filemanagement/common-file-name-extensions-in-windows), [barra delle applicazioni](https://support.microsoft.com/en-us/windows/experience/personalization/customize-the-taskbar-in-windows) e [app predefinite](https://support.microsoft.com/en-us/windows/apps/change-default-apps-in-windows).\n40. AMD, [opzioni dell'installer Adrenalin](https://www.amd.com/en/resources/support-articles/faqs/RSX2-Install.html)."
+    },
+    {
+      "before": "Al 21 ottobre 2026 il rollout di 26H2 è a disponibilità piena per i dispositivi 25H2 e 24H2, ma restano problemi noti. Fra questi, alcuni dispositivi **USB Audio Class 1.0** hanno mostrato errori Code 10 o mancata uscita audio dopo il passaggio a 26H2 o gli aggiornamenti di settembre 2026; il problema è stato mitigato, non necessariamente risolto per ogni combinazione [25]. Se usi una scheda audio o un DAC USB di classe 1.0, controlla lo stato prima di aggiornare e tieni pronto il rollback. La [guida audio](09-audio-windows-eq.md) entra nel merito del percorso audio.",
+      "after": "Dal 18 novembre 2026 Microsoft indica 26H2 come disponibile per tutti i dispositivi idonei. Al 28 dicembre risultavano aperti due problemi: un possibile errore `0x800f081f` sull'aggiornamento di sicurezza di dicembre, mitigato, e una velocità CPU errata in Gestione attività. In precedenza alcuni dispositivi **USB Audio Class 1.0** hanno mostrato errori Code 10 o mancata uscita audio dopo il passaggio a 26H2 o gli aggiornamenti di settembre 2026; il problema è stato mitigato [25]. Il 28 dicembre non compariva fra quelli aperti, ma non abbiamo letto una conferma di soluzione per ogni dispositivo. Se usi una scheda audio o un DAC USB di classe 1.0, controlla lo stato prima di aggiornare e tieni pronto il rollback. La [guida audio](09-audio-windows-eq.md) entra nel merito del percorso audio.",
+      "reason": "Refresh 2026-12-28: Windows 11 26H2 rollout and known issues"
     }
   ],
   "03-driver-latencymon.md": [
@@ -273,6 +278,31 @@
     {
       "before": "15. AGCOM, [MisuraInternet](https://misurainternet.it/): ingresso al servizio, non verifica della procedura certificata su una linea personale.",
       "after": "15. AGCOM, [MisuraInternet](https://misurainternet.it/): ingresso al servizio, non verifica della procedura certificata su una linea personale.\n16. [Video sulle disconnessioni Ethernet con Realtek e Killer](https://www.youtube.com/watch?v=XcjhYe1IVzc). Trascrizione fornita. Il confronto a 1 e 2,5 Gbit/s descrive il sistema dell'autore.\n17. ASRock, [FAQ sul Killer E3100G, domanda 526](https://www.asrock.com/support/faq.asp?k=driver). Procedura del produttore per quel controller.\n18. Microsoft Learn, [Get-NetAdapterRss](https://learn.microsoft.com/en-us/powershell/module/netadapter/get-netadapterrss) e [Get-NetAdapterStatistics](https://learn.microsoft.com/en-us/powershell/module/netadapter/get-netadapterstatistics)."
+    },
+    {
+      "before": "Nella metodologia archiviata:",
+      "after": "Nella metodologia pubblicata (specifica v4, letta il 28 dicembre 2026):",
+      "reason": "Issue #145: LibreQoS methodology re-verified."
+    },
+    {
+      "before": "[Waveform](https://www.waveform.com/tools/bufferbloat) è un'alternativa citata anche da OpenWrt. Formula, backend e privacy possono cambiare: leggi la pagina corrente prima di usarlo. Non trasferire a Waveform i percentili di LibreQoS o confrontare lettere prodotte da metodi diversi.",
+      "after": "[Waveform](https://www.waveform.com/tools/bufferbloat) è un'alternativa citata anche da OpenWrt: misura la latenza a riposo, poi durante il download e durante l'upload [19]. I due test assegnano le stesse lettere con calcoli diversi, spiegati qui sotto. Formula, server e privacy possono cambiare: leggi la pagina corrente prima di usarlo.\n\n### Perché due test danno voti diversi\n\nLe soglie coincidono. In entrambi i test il voto dipende dall'aumento di latenza rispetto al riposo, non dalla velocità, e conta la direzione peggiore [12][19]:\n\n| Voto | A+ | A | B | C | D | F |\n|---|---|---|---|---|---|---|\n| Aumento di latenza | meno di 5 ms | meno di 30 ms | meno di 60 ms | meno di 200 ms | meno di 400 ms | 400 ms o più |\n\nCambia il numero che finisce in quella tabella:\n\n| | Waveform | LibreQoS |\n|---|---|---|\n| Statistica del voto | Media sotto carico meno media a riposo [19] | p90 sotto carico meno p5 a riposo [12] |\n| Come misura la latenza | Richieste HTTP [19] | Sonde su WebSocket, con ripiego su HTTP [20] |\n| Dove genera il traffico | CDN di Cloudflare [19] | Server di prova su Cloudflare, con possibili endpoint ISP o di riferimento [12] |\n\nLa media assorbe i picchi brevi; il p90 li lascia pesare sul voto. Per questo una linea con latenza irregolare può ricevere da LibreQoS una lettera più bassa. I due test però non raccolgono gli stessi campioni e non creano lo stesso carico: la statistica non spiega da sola ogni differenza. Waveform dichiara che HTTP ha vantaggi e svantaggi rispetto a WebSocket [19]: il solo protocollo non dice quale risultato sia più corretto.\n\n### Quanto si ripete un risultato\n\nUna singola esecuzione è un campione. Browser, dispositivo, Wi-Fi, VPN, orario e altri trasferimenti in casa cambiano il risultato [12][19]. Waveform usa procedure diverse in alcuni browser, per esempio Safari; LibreQoS avverte che una scheda in secondo piano viene rallentata dal browser [12][19].\n\nIl test misura anche il mezzo con cui lo esegui. Se il Wi-Fi regge meno della linea, il collo di bottiglia diventa la radio e il voto descrive soprattutto quella [19]. Su linee molto veloci un PC o un browser deboli possono inoltre sottostimare il throughput [12]. Per giudicare modem e router parti dal cavo, poi ripeti in Wi-Fi e confronta.\n\nUn voto basso è un indizio da riprodurre, non la prova di un guasto. Un voto alto vale per il percorso verso i server del test, in quel momento: non certifica il server del tuo gioco.\n\n### Quale usare\n\n| Cosa vuoi sapere | Prova |\n|---|---|\n| Se la latenza cambia dopo una modifica | Uno dei due, sempre lo stesso, nelle stesse condizioni |\n| Quanto pesano i picchi e come andrebbero videochiamate o gioco secondo un modello | LibreQoS |\n| Un secondo parere | L'altro test, confrontando i millisecondi prima delle lettere |",
+      "reason": "Issue #145: Waveform vs LibreQoS: transport, grading statistic, repeatability, limits, which to use."
+    },
+    {
+      "before": "Un menu abilitato non prova che il traffico le attraversi; contatori fermi durante il carico atteso fanno ricontrollare interfaccia e percorso.",
+      "after": "Un menu abilitato non prova che il traffico le attraversi; contatori fermi durante il carico atteso fanno ricontrollare interfaccia e percorso. Per vedere l'effetto di CAKE o fq_codel confronta la stessa prova con SQM spento e acceso: cerca un aumento di latenza sotto carico più piccolo, in cambio di un po' di throughput. Picchi residui sono possibili, soprattutto se il collo di bottiglia è il Wi-Fi o varia nel tempo.",
+      "reason": "Issue #145: how to see the effect of CAKE/FQ_CoDel."
+    },
+    {
+      "before": "Formule riferite alla copia archiviata, non garantite per future revisioni del servizio.",
+      "after": "Metodologia letta il 28 dicembre 2026, specifica v4; l'ambito della CLI resta riferito alla copia archiviata. Le formule possono cambiare con le revisioni del servizio.",
+      "reason": "Issue #145: update the LibreQoS source date."
+    },
+    {
+      "before": "e [Get-NetAdapterStatistics](https://learn.microsoft.com/en-us/powershell/module/netadapter/get-netadapterstatistics).",
+      "after": "e [Get-NetAdapterStatistics](https://learn.microsoft.com/en-us/powershell/module/netadapter/get-netadapterstatistics).\n19. Waveform, [Bufferbloat and Internet Speed Test](https://www.waveform.com/tools/bufferbloat), aggiornato a luglio 2026 e letto il 28 dicembre 2026. Voti, medie, HTTP, CDN e differenze tra browser.\n20. LibreQoS, [adattatore WebSocket del test web](https://test.libreqos.com/websocket-ping-adapter.js), letto il 28 dicembre 2026. Trasporto delle sonde di latenza e ripiego HTTP.",
+      "reason": "Issue #145: add Waveform and LibreQoS sources."
     }
   ],
   "11-parametri-windows.md": [
@@ -368,6 +398,106 @@
       "before": "| Input più lento con FG attiva | Costo di generazione e coda aggiuntiva | Misura la base senza FG, poi con FG; controlla Reflex e il frame pacing. |",
       "after": "| Input più lento con FG attiva | Costo di generazione e coda aggiuntiva | Misura la base senza FG, poi con FG; controlla Reflex e il frame pacing. |\n| Frame Generation bloccata su Off | NVIDIA Reflex 2 Frame Warp attivo: al lancio le due funzioni si escludono | Scegli FG per la fluidità o Frame Warp per la reattività della visuale; i criteri sono nella [guida sincronizzazione e limiter](05-sincronizzazione-limiter.md). |",
       "reason": "User 2026-12-10: Frame Warp disables Frame Generation in THE FINALS."
+    },
+    {
+      "before": "la parte su DLSS 5 include l'annuncio del 3 novembre.",
+      "after": "la parte su DLSS 5 include l'annuncio del 3 novembre. La parte su come forzare e verificare un preset è stata ricontrollata il 28 dicembre 2026.",
+      "reason": "Issue #145: date the new section."
+    },
+    {
+      "before": "verifica nell'overlay NVIDIA quale modello è realmente in uso:",
+      "after": "verifica quale modello è realmente in uso:",
+      "reason": "Issue #145: avoid repeating the overlay path."
+    },
+    {
+      "before": "### DLSS 4.5 Ray Reconstruction",
+      "after": "### Forzare un preset per gioco\n\nParti da NVIDIA App, il percorso ufficiale [1]:\n\n1. Apri la scheda **Graphics** e scegli il gioco rilevato, non **Global Settings**.\n2. In **DLSS Override - Model Presets** seleziona **Recommended**, oppure **Custom** per scegliere il preset di ogni tecnologia.\n3. Applica e riavvia il gioco.\n\n[NVIDIA Profile Inspector](https://github.com/Orbmu2k/nvidiaProfileInspector) serve quando il gioco non compare nell'app o l'override non è disponibile. Non è un programma NVIDIA: modifica i profili del driver, richiede i privilegi di amministratore e .NET Framework 4.8 [24]. Scaricalo solo dalle release del repository.\n\n1. Avvialo, scegli il profilo del gioco ed esportane una copia `.nip`. Evita il profilo globale, che vale per tutti i giochi.\n2. Nel gruppo **05 - Upscaling and Frame Generation** annota i valori attuali.\n3. Imposta **DLSS - Forced Preset Letter**, per esempio `Preset K (Transformer Gen 1)` o `Preset M (Transformer Gen 2)`.\n4. Se la DLL DLSS del gioco è troppo vecchia per quel preset, imposta **DLSS - Enable DLL Override** su `On`: il driver usa la versione più recente installata.\n5. Premi **Apply changes** e riavvia il gioco.\n\nLe voci e i valori cambiano tra versioni: le guide che citano **DLSS - Model Preset** o **Always Use Latest** usano nomi che non corrispondono a quelli dell'ultima versione stabile, la `3.0.2.1` [24]. Le pre-release abbreviano alcuni nomi. Per tornare indietro rimetti i valori annotati o ripristina il profilo, poi applica.\n\n**Verifica il preset attivo.** In gioco apri l'overlay con `Alt+Z`, poi **Statistics > Statistics View > DLSS** [2]. Se il modello mostrato non è quello scelto, l'override non è in uso: non attribuire al preset le differenze che vedi.\n\n### DLSS 4.5 Ray Reconstruction",
+      "reason": "Issue #145: per-game preset override (NVIDIA App and Profile Inspector) and how to verify it."
+    },
+    {
+      "before": "| **UPSCALE IT** |",
+      "after": "| **NVIDIA Profile Inspector** | Modifica i profili del driver, inclusi preset e override DLSS | [github.com/Orbmu2k/nvidiaProfileInspector](https://github.com/Orbmu2k/nvidiaProfileInspector) | Non è un tool NVIDIA; non tocca i file del gioco, ma controlla comunque le regole anti-cheat. |\n| **UPSCALE IT** |",
+      "reason": "Issue #145: list Profile Inspector among the tools."
+    },
+    {
+      "before": "Hogwarts Legacy il 5 novembre, War Thunder a metà novembre, Where Winds Meet il 23 novembre. Claim del produttore, non misure di questo PC.",
+      "after": "Hogwarts Legacy il 5 novembre, War Thunder a metà novembre, Where Winds Meet il 23 novembre. Claim del produttore, non misure di questo PC.\n24. Orbmu2k, [NVIDIA Profile Inspector](https://github.com/Orbmu2k/nvidiaProfileInspector), release stabile `v3.0.2.1` del 5 luglio 2026, consultata il 28 dicembre 2026. Requisiti, ripristino dei profili e nomi delle impostazioni DLSS (`CustomSettingNames.xml`).",
+      "reason": "Issue #145: add Profile Inspector source."
+    },
+    {
+      "before": "La matrice di supporto si riferisce al 23 ottobre 2026 e la parte su DLSS 5 include l'annuncio del 3 novembre. La parte su come forzare e verificare un preset è stata ricontrollata il 28 dicembre 2026. Per misurare cosa cambia usa la [guida a PresentMon](04-cpu-gpu-presentmon.md), il [confronto fra limiter](05-sincronizzazione-limiter.md) e il [metodo di verifica](12-misure-verifica.md).",
+      "after": "La matrice di supporto si riferisce al 23 ottobre 2026 e la parte su DLSS 5 include l'annuncio del 3 novembre. Il 28 dicembre 2026 sono stati ricontrollati i preset, le uscite di DLSS 5, FSR e le versioni dei tool. Per misurare cosa cambia usa la [guida a PresentMon](04-cpu-gpu-presentmon.md), il [confronto fra limiter](05-sincronizzazione-limiter.md) e il [metodo di verifica](12-misure-verifica.md).",
+      "reason": "Refresh 2026-12-28: scope note"
+    },
+    {
+      "before": "Il calendario letto a ottobre indicava RTX Remix il 23 ottobre 2026, Hogwarts Legacy il 5 novembre 2026 e Where Winds Meet nella parte finale di novembre [19]. Il 3 novembre 2026 NVIDIA ha precisato Hogwarts Legacy al 5 novembre, War Thunder a metà novembre e Where Winds Meet al 23 novembre, su RTX 50, RTX Spark e GeForce NOW. Sono date di annuncio, non prove eseguite qui [23]. RTX Spark è una piattaforma laptop, non una scheda desktop: non confonderla con una fascia RTX 50 desktop.",
+      "after": "Il calendario letto a ottobre indicava RTX Remix il 23 ottobre 2026, Hogwarts Legacy il 5 novembre 2026 e Where Winds Meet nella parte finale di novembre [19]. Il 3 novembre 2026 NVIDIA ha precisato Hogwarts Legacy al 5 novembre, War Thunder a metà novembre e Where Winds Meet al 23 novembre, su RTX 50, RTX Spark e GeForce NOW. Erano date di annuncio [23]. Poi NVIDIA ha confermato DLSS 5 in Hogwarts Legacy il 5 novembre [23] e in War Thunder il 12 novembre [25]. Per Where Winds Meet non abbiamo letto una conferma ufficiale dell'uscita. RTX Remix 1.6, del 28 ottobre, ha aggiunto il supporto nativo al neural rendering 3D-guidato [26]. Nessuna di queste funzioni è stata provata qui. RTX Spark è una piattaforma laptop, non una scheda desktop: non confonderla con una fascia RTX 50 desktop.",
+      "reason": "Refresh 2026-12-28: DLSS 5 titles shipped"
+    },
+    {
+      "before": "| 23 ottobre 2026 | RTX Remix: DLSS 5 e Preset C | Annunciato da NVIDIA; non verificato su questo PC [19]. |",
+      "after": "| 28 ottobre 2026 | RTX Remix 1.6: neural rendering 3D-guidato; Preset C in beta | Rilasciato; non verificato su questo PC [26]. |",
+      "reason": "Refresh 2026-12-28: Remix 1.6 released"
+    },
+    {
+      "before": "| 5 novembre 2026 | Hogwarts Legacy: DLSS 5 | Annunciato per RTX 50, GeForce NOW e RTX Spark [19]. |",
+      "after": "| 5 novembre 2026 | Hogwarts Legacy: DLSS 5 | Rilasciato per RTX 50, GeForce NOW e RTX Spark [23]. |",
+      "reason": "Refresh 2026-12-28: Hogwarts shipped"
+    },
+    {
+      "before": "| Metà novembre 2026 | War Thunder: DLSS 5 | Annunciato da NVIDIA il 3 novembre 2026; non verificato su questo PC [23]. |",
+      "after": "| 12 novembre 2026 | War Thunder: DLSS 5 | Rilasciato con l'aggiornamento Eagle's Shadow [25]. |",
+      "reason": "Refresh 2026-12-28: War Thunder shipped"
+    },
+    {
+      "before": "FSR Upscaling 4.1 è disponibile su RX 6000, 7000 e 9000; il supporto RX 6000 è stato distribuito con il driver 26.10.1 del 20 ottobre 2026, come riportano l'annuncio di AMD e le note di rilascio di Adrenalin. RX 7000 lo ha ricevuto da luglio 2026. “Redstone completo” resta invece una disponibilità RX 9000, e anche lì dipende dal gioco e dalle funzioni effettivamente integrate [6]. La disponibilità su Ryzen AI Max 300/400 e Ryzen AI 9 300/400 riguarda l'upscaling, non l'intera suite Redstone [8].",
+      "after": "FSR Upscaling 4.1 è disponibile su RX 6000, 7000 e 9000; il supporto RX 6000 è stato distribuito con il driver 26.10.1 del 20 ottobre 2026, come riportano l'annuncio di AMD e le note di rilascio di Adrenalin. RX 7000 lo ha ricevuto da luglio 2026. “Redstone completo” resta invece una disponibilità RX 9000, e anche lì dipende dal gioco e dalle funzioni effettivamente integrate [6]. La disponibilità su Ryzen AI Max 300/400 e Ryzen AI 9 300/400 riguarda l'upscaling, non l'intera suite Redstone [8].\n\nIl 28 ottobre 2026 AMD ha pubblicato l'FSR SDK 2.4.0, con FSR Upscaling 4.1.2 e FSR Frame Generation 4.0.0 [27]. È un kit per sviluppatori: la nuova versione arriva in un gioco solo quando il titolo o il driver la adottano. Il frame pacing assistito dal driver richiede una RX 9000 e Adrenalin 26.10.1 o successivo [27].",
+      "reason": "Refresh 2026-12-28: FSR SDK 2.4.0"
+    },
+    {
+      "before": "Le date e le release cambiano rapidamente. Al momento della revisione, [OptiScaler](https://github.com/optiscaler/OptiScaler) risultava `v0.9.4` del 18 luglio 2026, [OptiPatcher](https://github.com/optiscaler/OptiPatcher) una release `rolling` del 14 maggio 2026, [DLSS Swapper](https://github.com/beeradmoore/dlss-swapper) `v1.2.7.0` del 18 ottobre 2026 e [DLSS Enabler](https://github.com/artur-graniszewski/DLSS-Enabler) `v0.9.4` del 19 luglio 2026. [UPSCALE IT](https://github.com/NODIX-TECH/UPSCALE-IT) risultava `1.0.1` del 13 giugno 2026 e [DLSS 5 MANAGER](https://github.com/NODIX-TECH/DLSS-5-MANAGER) `1.3.7` del 19 ottobre 2026. Verifica sempre la release e il sorgente prima di eseguire un binario.",
+      "after": "Le date e le release cambiano rapidamente. Al 28 dicembre 2026 [OptiScaler](https://github.com/optiscaler/OptiScaler) era alla `v0.9.5` del 16 novembre. Il ramo 0.9 è ora in sola manutenzione e lo sviluppo prosegue su Opti v10, non ancora stabile. [OptiPatcher](https://github.com/optiscaler/OptiPatcher) era alla `v0.45` del 25 dicembre e [DLSS Swapper](https://github.com/beeradmoore/dlss-swapper) alla `v1.2.8.0` del 20 dicembre. Quest'ultima firma il proprio `manifest.json`, l'elenco da cui scarica le DLL, per impedire manomissioni: aggiorna se usi una versione precedente. [DLSS Enabler](https://github.com/artur-graniszewski/DLSS-Enabler) restava alla `v0.9.4` del 19 luglio e [UPSCALE IT](https://github.com/NODIX-TECH/UPSCALE-IT) alla `1.0.1` del 13 giugno. [DLSS 5 MANAGER](https://github.com/NODIX-TECH/DLSS-5-MANAGER) era alla `1.3.95` del 26 novembre. Verifica sempre la release e il sorgente prima di eseguire un binario.",
+      "reason": "Refresh 2026-12-28: tool versions"
+    },
+    {
+      "before": "11. OptiPatcher, [repository ufficiale](https://github.com/optiscaler/OptiPatcher), release `rolling` del 14 maggio 2026. Plugin ASI, letto staticamente.",
+      "after": "11. OptiPatcher, [repository ufficiale](https://github.com/optiscaler/OptiPatcher), release `v0.45` del 25 dicembre 2026. Plugin ASI, letto staticamente.",
+      "reason": "Refresh 2026-12-28: OptiPatcher source"
+    },
+    {
+      "before": "12. DLSS Swapper, [repository ufficiale](https://github.com/beeradmoore/dlss-swapper), release `v1.2.7.0` del 18 ottobre 2026. Gestione DLL e backup.",
+      "after": "12. DLSS Swapper, [repository ufficiale](https://github.com/beeradmoore/dlss-swapper), release `v1.2.8.0` del 20 dicembre 2026. Gestione DLL e backup.",
+      "reason": "Refresh 2026-12-28: DLSS Swapper source"
+    },
+    {
+      "before": "10. OptiScaler, [repository ufficiale](https://github.com/optiscaler/OptiScaler), release `v0.9.4` del 18 luglio 2026. Licenza GPL-3.0 e perimetro FSR 4 su RDNA 3/4.",
+      "after": "10. OptiScaler, [repository ufficiale](https://github.com/optiscaler/OptiScaler), release `v0.9.5` del 16 novembre 2026. Licenza GPL-3.0 e perimetro FSR 4 su RDNA 3/4.",
+      "reason": "Refresh 2026-12-28: source version"
+    },
+    {
+      "before": "15. NODIX-TECH, [DLSS 5 MANAGER](https://github.com/NODIX-TECH/DLSS-5-MANAGER), release `1.3.7` del 19 ottobre 2026. Progetto indipendente, non affiliato a NVIDIA.",
+      "after": "15. NODIX-TECH, [DLSS 5 MANAGER](https://github.com/NODIX-TECH/DLSS-5-MANAGER), release `1.3.95` del 26 novembre 2026. Progetto indipendente, non affiliato a NVIDIA.",
+      "reason": "Refresh 2026-12-28: source version"
+    },
+    {
+      "before": "23. NVIDIA, [DLSS 5 With 3D-Guided Neural Rendering Comes To Hogwarts Legacy On November 5th, War Thunder and Where Winds Meet Later This Month](https://www.nvidia.com/en-us/geforce/news/hogwarts-legacy-war-thunder-dlss-5-3d-guided-neural-rendering/), 3 novembre 2026. Hogwarts Legacy il 5 novembre, War Thunder a metà novembre, Where Winds Meet il 23 novembre. Claim del produttore, non misure di questo PC.",
+      "after": "23. NVIDIA, [DLSS 5 With 3D-Guided Neural Rendering Comes To Hogwarts Legacy On November 5th, War Thunder and Where Winds Meet Later This Month](https://www.nvidia.com/en-us/geforce/news/hogwarts-legacy-war-thunder-dlss-5-3d-guided-neural-rendering/), 3 novembre 2026. Hogwarts Legacy il 5 novembre, War Thunder a metà novembre, Where Winds Meet il 23 novembre. Riletta il 28 dicembre 2026: la pagina, datata 5 novembre, indica Hogwarts Legacy come già disponibile. Claim del produttore, non misure di questo PC.",
+      "reason": "Refresh 2026-12-28: source 23 page updated"
+    },
+    {
+      "before": "Requisiti, ripristino dei profili e nomi delle impostazioni DLSS (`CustomSettingNames.xml`).",
+      "after": "Requisiti, ripristino dei profili e nomi delle impostazioni DLSS (`CustomSettingNames.xml`).\n25. NVIDIA, [DLSS 5 in War Thunder](https://www.nvidia.com/en-us/geforce/news/war-thunder-dlss-5-3d-guided-neural-rendering-out-now/), 12 novembre 2026.\n26. NVIDIA, [RTX Remix 1.6](https://www.nvidia.com/en-us/geforce/news/remix-1-6-dlss-5-comfyui-2-0-minecraft-rtx-beta/), 28 ottobre 2026.\n27. AMD, [FSR SDK 2.4.0](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/releases/tag/v2.4.0), 28 ottobre 2026.",
+      "reason": "Refresh 2026-12-28: new sources"
+    },
+    {
+      "before": "| **DLSS 5 MANAGER** | Manager indipendente per DLSS 5, ReShade e OptiScaler | [github.com/NODIX-TECH/DLSS-5-MANAGER](https://github.com/NODIX-TECH/DLSS-5-MANAGER) | Non affiliato a NVIDIA; raccoglie mod e componenti di terzi. |",
+      "after": "| **DLSS 5 MANAGER** | Manager indipendente per DLSS 5, ReShade e OptiScaler | [github.com/NODIX-TECH/DLSS-5-MANAGER](https://github.com/NODIX-TECH/DLSS-5-MANAGER) | Non affiliato a NVIDIA; raccoglie mod e componenti di terzi. |\n| **OptiScaler Client** | Installa, aggiorna e rimuove OptiScaler gioco per gioco, con backup | [github.com/Optiscaler-Client/Optiscaler-Client](https://github.com/Optiscaler-Client/Optiscaler-Client) | Non è del team OptiScaler; alcuni componenti opzionali arrivano da mirror o mod non ufficiali. |\n| **DLSS Updater** | Aggiorna le DLL DLSS, XeSS e FSR di più giochi, con backup | [github.com/Recol/DLSS-Updater](https://github.com/Recol/DLSS-Updater) | Cambiare una DLL non garantisce compatibilità; attenzione ai giochi con anti-cheat. |\n| **Decky Framegen** | Plugin per Steam Deck che installa OptiScaler dalla Game Mode | [github.com/xXJSONDeruloXx/Decky-Framegen](https://github.com/xXJSONDeruloXx/Decky-Framegen) | Pensato per SteamOS e handheld; dipende da ogni gioco. |\n| **dlssg-to-fsr3** | Sostituisce DLSS Frame Generation con la FG di FSR 3 | [github.com/Nukem9/dlssg-to-fsr3](https://github.com/Nukem9/dlssg-to-fsr3) | Serve un gioco con DLSS FG; sconsigliato online, con rischio di ban. |\n| **DLSSTweaks** | Forza DLAA, rapporti di scaling e preset DLSS | [github.com/emoose/DLSSTweaks](https://github.com/emoose/DLSSTweaks) | Le versioni recenti si scaricano da NexusMods; il codice su GitHub è fermo a una versione vecchia. |\n| **Magpie** | Scala la finestra di un gioco o programma con filtri come FSR 1 e Anime4K | [github.com/Blinue/Magpie](https://github.com/Blinue/Magpie) | Lavora sull'immagine finita, senza dati di movimento: non equivale a DLSS o FSR 2/3/4. |",
+      "reason": "Refresh 2026-12-28: more upscaler tools"
+    },
+    {
+      "before": "Le date e le release cambiano rapidamente. Al 28 dicembre 2026 [OptiScaler](https://github.com/optiscaler/OptiScaler) era alla `v0.9.5` del 16 novembre. Il ramo 0.9 è ora in sola manutenzione e lo sviluppo prosegue su Opti v10, non ancora stabile. [OptiPatcher](https://github.com/optiscaler/OptiPatcher) era alla `v0.45` del 25 dicembre e [DLSS Swapper](https://github.com/beeradmoore/dlss-swapper) alla `v1.2.8.0` del 20 dicembre. Quest'ultima firma il proprio `manifest.json`, l'elenco da cui scarica le DLL, per impedire manomissioni: aggiorna se usi una versione precedente. [DLSS Enabler](https://github.com/artur-graniszewski/DLSS-Enabler) restava alla `v0.9.4` del 19 luglio e [UPSCALE IT](https://github.com/NODIX-TECH/UPSCALE-IT) alla `1.0.1` del 13 giugno. [DLSS 5 MANAGER](https://github.com/NODIX-TECH/DLSS-5-MANAGER) era alla `1.3.95` del 26 novembre. Verifica sempre la release e il sorgente prima di eseguire un binario.",
+      "after": "Le date e le release cambiano rapidamente. Al 28 dicembre 2026 [OptiScaler](https://github.com/optiscaler/OptiScaler) era alla `v0.9.5` del 16 novembre. Il ramo 0.9 è ora in sola manutenzione e lo sviluppo prosegue su Opti v10, non ancora stabile. [OptiPatcher](https://github.com/optiscaler/OptiPatcher) era alla `v0.45` del 25 dicembre e [DLSS Swapper](https://github.com/beeradmoore/dlss-swapper) alla `v1.2.8.0` del 20 dicembre. Quest'ultima firma il proprio `manifest.json`, l'elenco da cui scarica le DLL, per impedire manomissioni: aggiorna se usi una versione precedente. [DLSS Enabler](https://github.com/artur-graniszewski/DLSS-Enabler) restava alla `v0.9.4` del 19 luglio e [UPSCALE IT](https://github.com/NODIX-TECH/UPSCALE-IT) alla `1.0.1` del 13 giugno. [DLSS 5 MANAGER](https://github.com/NODIX-TECH/DLSS-5-MANAGER) era alla `1.3.95` del 26 novembre. Verifica sempre la release e il sorgente prima di eseguire un binario.\n\nAl 28 dicembre le altre release erano: [OptiScaler Client](https://github.com/Optiscaler-Client/Optiscaler-Client/releases) `1.1.0` del 15 dicembre, [DLSS Updater](https://github.com/Recol/DLSS-Updater/releases) `5.3.0` del 20 dicembre, [Magpie](https://github.com/Blinue/Magpie/releases) `0.13.1` del 27 dicembre, [Decky Framegen](https://github.com/xXJSONDeruloXx/Decky-Framegen/releases) `0.17` del 26 luglio, [DLSSTweaks](https://github.com/emoose/DLSSTweaks/releases) `0.310.5.0` del 9 gennaio e [dlssg-to-fsr3](https://github.com/Nukem9/dlssg-to-fsr3/releases) `0.130` del 16 marzo 2025. [fakenvapi](https://github.com/optiscaler/fakenvapi), che simula le funzioni NVAPI su GPU non NVIDIA, non va più scaricato a parte: è incluso in OptiScaler dalla 0.9.\n\nSu GitHub circolano anche pacchetti che distribuiscono build trapelate di DLSS 5 o che sbloccano la Multi Frame Generation su schede non supportate. Non li elenchiamo: ridistribuiscono file senza autorizzazione o aggirano limiti del produttore, e non c'è modo semplice di verificare cosa installano.",
+      "reason": "Refresh 2026-12-28: tool versions and exclusions"
     }
   ],
   "05-sincronizzazione-limiter.md": [
@@ -605,6 +735,11 @@
     {
       "before": "## 10. Limiti e fonti",
       "after": "## 9. Limiti e fonti"
+    },
+    {
+      "before": "I passaggi usano PresentMon 2.6.0 su Windows 11 25H2 o 26H2.",
+      "after": "I passaggi usano PresentMon 2.6.0 su Windows 11 25H2 o 26H2. Il 4 dicembre 2026 è uscita la [2.6.1](https://github.com/GameTechDev/PresentMon/releases/tag/v2.6.1), una patch su riconoscimento delle GPU, servizio e installer. Le schermate e le indicazioni qui restano riferite alla 2.6.0.",
+      "reason": "Refresh 2026-12-28: PresentMon 2.6.1"
     }
   ],
   "14-monitor-gaming.md": [
