@@ -426,7 +426,7 @@
     },
     {
       "before": "La matrice di supporto si riferisce al 23 ottobre 2026 e la parte su DLSS 5 include l'annuncio del 3 novembre. La parte su come forzare e verificare un preset è stata ricontrollata il 28 dicembre 2026. Per misurare cosa cambia usa la [guida a PresentMon](04-cpu-gpu-presentmon.md), il [confronto fra limiter](05-sincronizzazione-limiter.md) e il [metodo di verifica](12-misure-verifica.md).",
-      "after": "La matrice di supporto si riferisce al 23 ottobre 2026 e la parte su DLSS 5 include l'annuncio del 3 novembre. La parte su come forzare e verificare un preset è stata ricontrollata il 28 dicembre 2026. Il 28 dicembre 2026 sono state aggiornate anche le uscite di DLSS 5, FSR e le versioni dei tool. Per misurare cosa cambia usa la [guida a PresentMon](04-cpu-gpu-presentmon.md), il [confronto fra limiter](05-sincronizzazione-limiter.md) e il [metodo di verifica](12-misure-verifica.md).",
+      "after": "La matrice di supporto si riferisce al 23 ottobre 2026 e la parte su DLSS 5 include l'annuncio del 3 novembre. Il 28 dicembre 2026 sono stati ricontrollati i preset, le uscite di DLSS 5, FSR e le versioni dei tool. Per misurare cosa cambia usa la [guida a PresentMon](04-cpu-gpu-presentmon.md), il [confronto fra limiter](05-sincronizzazione-limiter.md) e il [metodo di verifica](12-misure-verifica.md).",
       "reason": "Refresh 2026-12-28: scope note"
     },
     {
