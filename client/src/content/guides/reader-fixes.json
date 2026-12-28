@@ -55,6 +55,11 @@
     {
       "before": "36. [Tiny11 Builder](https://github.com/ntdevlabs/tiny11builder) e [documentazione di NTLite](https://ntlite.com/docs/).",
       "after": "36. [Tiny11 Builder](https://github.com/ntdevlabs/tiny11builder) e [documentazione di NTLite](https://ntlite.com/docs/).\n37. [Video sul setup di Windows 11 LTSC](https://www.youtube.com/watch?v=e6meKnEkzuU). Trascrizione fornita. Le scelte di interfaccia sono preferenze personali.\n38. Microsoft Learn, [Windows Enterprise LTSC](https://learn.microsoft.com/en-us/windows/whats-new/ltsc/overview).\n39. Microsoft Support, [estensioni dei file](https://support.microsoft.com/en-au/windows/experience/storage-filemanagement/common-file-name-extensions-in-windows), [barra delle applicazioni](https://support.microsoft.com/en-us/windows/experience/personalization/customize-the-taskbar-in-windows) e [app predefinite](https://support.microsoft.com/en-us/windows/apps/change-default-apps-in-windows).\n40. AMD, [opzioni dell'installer Adrenalin](https://www.amd.com/en/resources/support-articles/faqs/RSX2-Install.html)."
+    },
+    {
+      "before": "Al 21 ottobre 2026 il rollout di 26H2 è a disponibilità piena per i dispositivi 25H2 e 24H2, ma restano problemi noti. Fra questi, alcuni dispositivi **USB Audio Class 1.0** hanno mostrato errori Code 10 o mancata uscita audio dopo il passaggio a 26H2 o gli aggiornamenti di settembre 2026; il problema è stato mitigato, non necessariamente risolto per ogni combinazione [25]. Se usi una scheda audio o un DAC USB di classe 1.0, controlla lo stato prima di aggiornare e tieni pronto il rollback. La [guida audio](09-audio-windows-eq.md) entra nel merito del percorso audio.",
+      "after": "Dal 18 novembre 2026 Microsoft indica 26H2 come disponibile per tutti i dispositivi idonei. Al 28 dicembre risultavano aperti due problemi: un possibile errore `0x800f081f` sull'aggiornamento di sicurezza di dicembre, mitigato, e una velocità CPU errata in Gestione attività. In precedenza alcuni dispositivi **USB Audio Class 1.0** hanno mostrato errori Code 10 o mancata uscita audio dopo il passaggio a 26H2 o gli aggiornamenti di settembre 2026; il problema è stato mitigato [25]. Il 28 dicembre non compariva fra quelli aperti, ma non abbiamo letto una conferma di soluzione per ogni dispositivo. Se usi una scheda audio o un DAC USB di classe 1.0, controlla lo stato prima di aggiornare e tieni pronto il rollback. La [guida audio](09-audio-windows-eq.md) entra nel merito del percorso audio.",
+      "reason": "Refresh 2026-12-28: Windows 11 26H2 rollout and known issues"
     }
   ],
   "03-driver-latencymon.md": [
@@ -406,7 +411,7 @@
     },
     {
       "before": "### DLSS 4.5 Ray Reconstruction",
-      "after": "### Forzare un preset per gioco\n\nParti da NVIDIA App, il percorso ufficiale [1]:\n\n1. Apri la scheda **Graphics** e scegli il gioco rilevato, non **Global Settings**.\n2. In **DLSS Override - Model Presets** seleziona **Recommended**, oppure **Custom** per scegliere il preset di ogni tecnologia.\n3. Applica e riavvia il gioco.\n\n[NVIDIA Profile Inspector](https://github.com/Orbmu2k/nvidiaProfileInspector) serve quando il gioco non compare nell'app o l'override non è disponibile. Non è un programma NVIDIA: modifica i profili del driver, richiede i privilegi di amministratore e .NET Framework 4.8 [24]. Scaricalo solo dalle release del repository.\n\n1. Avvialo, scegli il profilo del gioco ed esportane una copia `.nip`. Evita il profilo globale, che vale per tutti i giochi.\n2. Nel gruppo **05 - Upscaling and Frame Generation** annota i valori attuali.\n3. Imposta **DLSS - Forced Preset Letter**, per esempio `Preset K (TF1)` o `Preset M (TF2)`.\n4. Se la DLL DLSS del gioco è troppo vecchia per quel preset, imposta **DLSS - Enable DLL Override** su `On`: il driver usa la versione più recente installata.\n5. Premi **Apply changes** e riavvia il gioco.\n\nLe voci e i valori cambiano tra versioni: le guide che citano **DLSS - Model Preset** o **Always Use Latest** usano nomi che non corrispondono a quelli della versione `3.0.2.3` [24]. Per tornare indietro rimetti i valori annotati o ripristina il profilo, poi applica.\n\n**Verifica il preset attivo.** In gioco apri l'overlay con `Alt+Z`, poi **Statistics > Statistics View > DLSS** [2]. Se il modello mostrato non è quello scelto, l'override non è in uso: non attribuire al preset le differenze che vedi.\n\n### DLSS 4.5 Ray Reconstruction",
+      "after": "### Forzare un preset per gioco\n\nParti da NVIDIA App, il percorso ufficiale [1]:\n\n1. Apri la scheda **Graphics** e scegli il gioco rilevato, non **Global Settings**.\n2. In **DLSS Override - Model Presets** seleziona **Recommended**, oppure **Custom** per scegliere il preset di ogni tecnologia.\n3. Applica e riavvia il gioco.\n\n[NVIDIA Profile Inspector](https://github.com/Orbmu2k/nvidiaProfileInspector) serve quando il gioco non compare nell'app o l'override non è disponibile. Non è un programma NVIDIA: modifica i profili del driver, richiede i privilegi di amministratore e .NET Framework 4.8 [24]. Scaricalo solo dalle release del repository.\n\n1. Avvialo, scegli il profilo del gioco ed esportane una copia `.nip`. Evita il profilo globale, che vale per tutti i giochi.\n2. Nel gruppo **05 - Upscaling and Frame Generation** annota i valori attuali.\n3. Imposta **DLSS - Forced Preset Letter**, per esempio `Preset K (Transformer Gen 1)` o `Preset M (Transformer Gen 2)`.\n4. Se la DLL DLSS del gioco è troppo vecchia per quel preset, imposta **DLSS - Enable DLL Override** su `On`: il driver usa la versione più recente installata.\n5. Premi **Apply changes** e riavvia il gioco.\n\nLe voci e i valori cambiano tra versioni: le guide che citano **DLSS - Model Preset** o **Always Use Latest** usano nomi che non corrispondono a quelli dell'ultima versione stabile, la `3.0.2.1` [24]. Le pre-release abbreviano alcuni nomi. Per tornare indietro rimetti i valori annotati o ripristina il profilo, poi applica.\n\n**Verifica il preset attivo.** In gioco apri l'overlay con `Alt+Z`, poi **Statistics > Statistics View > DLSS** [2]. Se il modello mostrato non è quello scelto, l'override non è in uso: non attribuire al preset le differenze che vedi.\n\n### DLSS 4.5 Ray Reconstruction",
       "reason": "Issue #145: per-game preset override (NVIDIA App and Profile Inspector) and how to verify it."
     },
     {
@@ -416,8 +421,73 @@
     },
     {
       "before": "Hogwarts Legacy il 5 novembre, War Thunder a metà novembre, Where Winds Meet il 23 novembre. Claim del produttore, non misure di questo PC.",
-      "after": "Hogwarts Legacy il 5 novembre, War Thunder a metà novembre, Where Winds Meet il 23 novembre. Claim del produttore, non misure di questo PC.\n24. Orbmu2k, [NVIDIA Profile Inspector](https://github.com/Orbmu2k/nvidiaProfileInspector), release `v3.0.2.3` del 13 ottobre 2026, consultata il 28 dicembre 2026. Requisiti, ripristino dei profili e nomi delle impostazioni DLSS (`CustomSettingNames.xml`).",
+      "after": "Hogwarts Legacy il 5 novembre, War Thunder a metà novembre, Where Winds Meet il 23 novembre. Claim del produttore, non misure di questo PC.\n24. Orbmu2k, [NVIDIA Profile Inspector](https://github.com/Orbmu2k/nvidiaProfileInspector), release stabile `v3.0.2.1` del 5 luglio 2026, consultata il 28 dicembre 2026. Requisiti, ripristino dei profili e nomi delle impostazioni DLSS (`CustomSettingNames.xml`).",
       "reason": "Issue #145: add Profile Inspector source."
+    },
+    {
+      "before": "La matrice di supporto si riferisce al 23 ottobre 2026 e la parte su DLSS 5 include l'annuncio del 3 novembre. La parte su come forzare e verificare un preset è stata ricontrollata il 28 dicembre 2026. Per misurare cosa cambia usa la [guida a PresentMon](04-cpu-gpu-presentmon.md), il [confronto fra limiter](05-sincronizzazione-limiter.md) e il [metodo di verifica](12-misure-verifica.md).",
+      "after": "La matrice di supporto si riferisce al 23 ottobre 2026 e la parte su DLSS 5 include l'annuncio del 3 novembre. La parte su come forzare e verificare un preset è stata ricontrollata il 28 dicembre 2026. Il 28 dicembre 2026 sono state aggiornate anche le uscite di DLSS 5, FSR e le versioni dei tool. Per misurare cosa cambia usa la [guida a PresentMon](04-cpu-gpu-presentmon.md), il [confronto fra limiter](05-sincronizzazione-limiter.md) e il [metodo di verifica](12-misure-verifica.md).",
+      "reason": "Refresh 2026-12-28: scope note"
+    },
+    {
+      "before": "Il calendario letto a ottobre indicava RTX Remix il 23 ottobre 2026, Hogwarts Legacy il 5 novembre 2026 e Where Winds Meet nella parte finale di novembre [19]. Il 3 novembre 2026 NVIDIA ha precisato Hogwarts Legacy al 5 novembre, War Thunder a metà novembre e Where Winds Meet al 23 novembre, su RTX 50, RTX Spark e GeForce NOW. Sono date di annuncio, non prove eseguite qui [23]. RTX Spark è una piattaforma laptop, non una scheda desktop: non confonderla con una fascia RTX 50 desktop.",
+      "after": "Il calendario letto a ottobre indicava RTX Remix il 23 ottobre 2026, Hogwarts Legacy il 5 novembre 2026 e Where Winds Meet nella parte finale di novembre [19]. Il 3 novembre 2026 NVIDIA ha precisato Hogwarts Legacy al 5 novembre, War Thunder a metà novembre e Where Winds Meet al 23 novembre, su RTX 50, RTX Spark e GeForce NOW. Erano date di annuncio [23]. Poi NVIDIA ha confermato DLSS 5 in Hogwarts Legacy il 5 novembre [23] e in War Thunder il 12 novembre [25]. Per Where Winds Meet non abbiamo letto una conferma ufficiale dell'uscita. RTX Remix 1.6, del 28 ottobre, ha aggiunto il supporto nativo al neural rendering 3D-guidato [26]. Nessuna di queste funzioni è stata provata qui. RTX Spark è una piattaforma laptop, non una scheda desktop: non confonderla con una fascia RTX 50 desktop.",
+      "reason": "Refresh 2026-12-28: DLSS 5 titles shipped"
+    },
+    {
+      "before": "| 23 ottobre 2026 | RTX Remix: DLSS 5 e Preset C | Annunciato da NVIDIA; non verificato su questo PC [19]. |",
+      "after": "| 28 ottobre 2026 | RTX Remix 1.6: neural rendering 3D-guidato; Preset C in beta | Rilasciato; non verificato su questo PC [26]. |",
+      "reason": "Refresh 2026-12-28: Remix 1.6 released"
+    },
+    {
+      "before": "| 5 novembre 2026 | Hogwarts Legacy: DLSS 5 | Annunciato per RTX 50, GeForce NOW e RTX Spark [19]. |",
+      "after": "| 5 novembre 2026 | Hogwarts Legacy: DLSS 5 | Rilasciato per RTX 50, GeForce NOW e RTX Spark [23]. |",
+      "reason": "Refresh 2026-12-28: Hogwarts shipped"
+    },
+    {
+      "before": "| Metà novembre 2026 | War Thunder: DLSS 5 | Annunciato da NVIDIA il 3 novembre 2026; non verificato su questo PC [23]. |",
+      "after": "| 12 novembre 2026 | War Thunder: DLSS 5 | Rilasciato con l'aggiornamento Eagle's Shadow [25]. |",
+      "reason": "Refresh 2026-12-28: War Thunder shipped"
+    },
+    {
+      "before": "FSR Upscaling 4.1 è disponibile su RX 6000, 7000 e 9000; il supporto RX 6000 è stato distribuito con il driver 26.10.1 del 20 ottobre 2026, come riportano l'annuncio di AMD e le note di rilascio di Adrenalin. RX 7000 lo ha ricevuto da luglio 2026. “Redstone completo” resta invece una disponibilità RX 9000, e anche lì dipende dal gioco e dalle funzioni effettivamente integrate [6]. La disponibilità su Ryzen AI Max 300/400 e Ryzen AI 9 300/400 riguarda l'upscaling, non l'intera suite Redstone [8].",
+      "after": "FSR Upscaling 4.1 è disponibile su RX 6000, 7000 e 9000; il supporto RX 6000 è stato distribuito con il driver 26.10.1 del 20 ottobre 2026, come riportano l'annuncio di AMD e le note di rilascio di Adrenalin. RX 7000 lo ha ricevuto da luglio 2026. “Redstone completo” resta invece una disponibilità RX 9000, e anche lì dipende dal gioco e dalle funzioni effettivamente integrate [6]. La disponibilità su Ryzen AI Max 300/400 e Ryzen AI 9 300/400 riguarda l'upscaling, non l'intera suite Redstone [8].\n\nIl 28 ottobre 2026 AMD ha pubblicato l'FSR SDK 2.4.0, con FSR Upscaling 4.1.2 e FSR Frame Generation 4.0.0 [27]. È un kit per sviluppatori: la nuova versione arriva in un gioco solo quando il titolo o il driver la adottano. Il frame pacing assistito dal driver richiede una RX 9000 e Adrenalin 26.10.1 o successivo [27].",
+      "reason": "Refresh 2026-12-28: FSR SDK 2.4.0"
+    },
+    {
+      "before": "Le date e le release cambiano rapidamente. Al momento della revisione, [OptiScaler](https://github.com/optiscaler/OptiScaler) risultava `v0.9.4` del 18 luglio 2026, [OptiPatcher](https://github.com/optiscaler/OptiPatcher) una release `rolling` del 14 maggio 2026, [DLSS Swapper](https://github.com/beeradmoore/dlss-swapper) `v1.2.7.0` del 18 ottobre 2026 e [DLSS Enabler](https://github.com/artur-graniszewski/DLSS-Enabler) `v0.9.4` del 19 luglio 2026. [UPSCALE IT](https://github.com/NODIX-TECH/UPSCALE-IT) risultava `1.0.1` del 13 giugno 2026 e [DLSS 5 MANAGER](https://github.com/NODIX-TECH/DLSS-5-MANAGER) `1.3.7` del 19 ottobre 2026. Verifica sempre la release e il sorgente prima di eseguire un binario.",
+      "after": "Le date e le release cambiano rapidamente. Al 28 dicembre 2026 [OptiScaler](https://github.com/optiscaler/OptiScaler) era alla `v0.9.5` del 16 novembre. Il ramo 0.9 è ora in sola manutenzione e lo sviluppo prosegue su Opti v10, non ancora stabile. [OptiPatcher](https://github.com/optiscaler/OptiPatcher) era alla `v0.45` del 25 dicembre e [DLSS Swapper](https://github.com/beeradmoore/dlss-swapper) alla `v1.2.8.0` del 20 dicembre. Quest'ultima firma il proprio `manifest.json`, l'elenco da cui scarica le DLL, per impedire manomissioni: aggiorna se usi una versione precedente. [DLSS Enabler](https://github.com/artur-graniszewski/DLSS-Enabler) restava alla `v0.9.4` del 19 luglio e [UPSCALE IT](https://github.com/NODIX-TECH/UPSCALE-IT) alla `1.0.1` del 13 giugno. [DLSS 5 MANAGER](https://github.com/NODIX-TECH/DLSS-5-MANAGER) era alla `1.3.95` del 26 novembre. Verifica sempre la release e il sorgente prima di eseguire un binario.",
+      "reason": "Refresh 2026-12-28: tool versions"
+    },
+    {
+      "before": "11. OptiPatcher, [repository ufficiale](https://github.com/optiscaler/OptiPatcher), release `rolling` del 14 maggio 2026. Plugin ASI, letto staticamente.",
+      "after": "11. OptiPatcher, [repository ufficiale](https://github.com/optiscaler/OptiPatcher), release `v0.45` del 25 dicembre 2026. Plugin ASI, letto staticamente.",
+      "reason": "Refresh 2026-12-28: OptiPatcher source"
+    },
+    {
+      "before": "12. DLSS Swapper, [repository ufficiale](https://github.com/beeradmoore/dlss-swapper), release `v1.2.7.0` del 18 ottobre 2026. Gestione DLL e backup.",
+      "after": "12. DLSS Swapper, [repository ufficiale](https://github.com/beeradmoore/dlss-swapper), release `v1.2.8.0` del 20 dicembre 2026. Gestione DLL e backup.",
+      "reason": "Refresh 2026-12-28: DLSS Swapper source"
+    },
+    {
+      "before": "10. OptiScaler, [repository ufficiale](https://github.com/optiscaler/OptiScaler), release `v0.9.4` del 18 luglio 2026. Licenza GPL-3.0 e perimetro FSR 4 su RDNA 3/4.",
+      "after": "10. OptiScaler, [repository ufficiale](https://github.com/optiscaler/OptiScaler), release `v0.9.5` del 16 novembre 2026. Licenza GPL-3.0 e perimetro FSR 4 su RDNA 3/4.",
+      "reason": "Refresh 2026-12-28: source version"
+    },
+    {
+      "before": "15. NODIX-TECH, [DLSS 5 MANAGER](https://github.com/NODIX-TECH/DLSS-5-MANAGER), release `1.3.7` del 19 ottobre 2026. Progetto indipendente, non affiliato a NVIDIA.",
+      "after": "15. NODIX-TECH, [DLSS 5 MANAGER](https://github.com/NODIX-TECH/DLSS-5-MANAGER), release `1.3.95` del 26 novembre 2026. Progetto indipendente, non affiliato a NVIDIA.",
+      "reason": "Refresh 2026-12-28: source version"
+    },
+    {
+      "before": "23. NVIDIA, [DLSS 5 With 3D-Guided Neural Rendering Comes To Hogwarts Legacy On November 5th, War Thunder and Where Winds Meet Later This Month](https://www.nvidia.com/en-us/geforce/news/hogwarts-legacy-war-thunder-dlss-5-3d-guided-neural-rendering/), 3 novembre 2026. Hogwarts Legacy il 5 novembre, War Thunder a metà novembre, Where Winds Meet il 23 novembre. Claim del produttore, non misure di questo PC.",
+      "after": "23. NVIDIA, [DLSS 5 With 3D-Guided Neural Rendering Comes To Hogwarts Legacy On November 5th, War Thunder and Where Winds Meet Later This Month](https://www.nvidia.com/en-us/geforce/news/hogwarts-legacy-war-thunder-dlss-5-3d-guided-neural-rendering/), 3 novembre 2026. Hogwarts Legacy il 5 novembre, War Thunder a metà novembre, Where Winds Meet il 23 novembre. Riletta il 28 dicembre 2026: la pagina, datata 5 novembre, indica Hogwarts Legacy come già disponibile. Claim del produttore, non misure di questo PC.",
+      "reason": "Refresh 2026-12-28: source 23 page updated"
+    },
+    {
+      "before": "Requisiti, ripristino dei profili e nomi delle impostazioni DLSS (`CustomSettingNames.xml`).",
+      "after": "Requisiti, ripristino dei profili e nomi delle impostazioni DLSS (`CustomSettingNames.xml`).\n25. NVIDIA, [DLSS 5 in War Thunder](https://www.nvidia.com/en-us/geforce/news/war-thunder-dlss-5-3d-guided-neural-rendering-out-now/), 12 novembre 2026.\n26. NVIDIA, [RTX Remix 1.6](https://www.nvidia.com/en-us/geforce/news/remix-1-6-dlss-5-comfyui-2-0-minecraft-rtx-beta/), 28 ottobre 2026.\n27. AMD, [FSR SDK 2.4.0](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/releases/tag/v2.4.0), 28 ottobre 2026.",
+      "reason": "Refresh 2026-12-28: new sources"
     }
   ],
   "05-sincronizzazione-limiter.md": [
@@ -655,6 +725,11 @@
     {
       "before": "## 10. Limiti e fonti",
       "after": "## 9. Limiti e fonti"
+    },
+    {
+      "before": "I passaggi usano PresentMon 2.6.0 su Windows 11 25H2 o 26H2.",
+      "after": "I passaggi usano PresentMon 2.6.0 su Windows 11 25H2 o 26H2. Il 4 dicembre 2026 è uscita la [2.6.1](https://github.com/GameTechDev/PresentMon/releases/tag/v2.6.1), una patch su riconoscimento delle GPU, servizio e installer. Le schermate e le indicazioni qui restano riferite alla 2.6.0.",
+      "reason": "Refresh 2026-12-28: PresentMon 2.6.1"
     }
   ],
   "14-monitor-gaming.md": [
