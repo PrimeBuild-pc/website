@@ -52,7 +52,7 @@ const Privacy = () => {
             <ul className="list-disc list-inside text-neutral-300 stack-y-1 ml-4">
               <li>Nome</li>
               <li>Indirizzo email</li>
-              <li>Oggetto e contenuto del messaggio</li>
+              <li>Tipo di richiesta, oggetto e contenuto del messaggio</li>
               <li>Informazioni tecniche e di budget fornite nel questionario preventivo</li>
             </ul>
 

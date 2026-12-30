@@ -37,6 +37,7 @@ const request = new Request('https://primebuild.website/contact', {
   body: JSON.stringify({
     name: 'Lorenzo & Co',
     email: 'cliente@example.com',
+    requestType: 'build',
     subject: 'Nuovo PC',
     message: 'Budget 1500 euro',
     turnstileToken: 'valid-token',
@@ -88,4 +89,10 @@ const originalError = console.error;
 console.error = () => {};
 assert.equal((await send({}, undefined, { ...env, EMAIL_STRICT: undefined })).status, 502, 'A lost message must not report success');
 console.error = originalError;
+resendStatus = 200;
+for (const requestType of ['support', 'other', 'toString', undefined]) {
+  const sent = resendPayloads.length;
+  assert.equal((await send({ requestType })).status, 200);
+  assert.doesNotMatch(resendPayloads[sent + 1].text + resendPayloads[sent + 1].html, /questionario|docs\.google/);
+}
 console.log('Contact email flow, JSON types and body limit checks passed.');
