@@ -34,13 +34,14 @@ const ContactSection = () => {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
+    requestType: "",
     subject: "",
     message: "",
     // Honeypot field: real users won't see this (hidden via CSS)
     website: ""
   });
 
-  const initialState = { name: "", email: "", subject: "", message: "", website: "" };
+  const initialState = { name: "", email: "", requestType: "", subject: "", message: "", website: "" };
 
   useEffect(() => {
     if (!turnstileSiteKey || !turnstileRef.current) return;
@@ -85,7 +86,7 @@ const ContactSection = () => {
     setTurnstileToken("");
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { id, value } = e.target;
     setFormData(prev => ({ ...prev, [id]: value }));
   };
@@ -118,6 +119,7 @@ const ContactSection = () => {
         body: JSON.stringify({
           name: formData.name,
           email: formData.email,
+          requestType: formData.requestType,
           subject: formData.subject,
           message: formData.message,
           turnstileToken
@@ -140,7 +142,9 @@ const ContactSection = () => {
         title: "Richiesta ricevuta",
         description: json.confirmationSent === false
           ? "La conferma automatica non è partita: non inviare di nuovo, abbiamo comunque ricevuto il messaggio."
-          : "Controlla la tua email per il prossimo passo e il questionario preventivo.",
+          : formData.requestType === "build"
+            ? "Controlla la tua email per il prossimo passo e il questionario preventivo."
+            : "Ti abbiamo inviato una conferma via email. Ti risponderemo il prima possibile.",
       });
     } catch (err) {
       console.error('Network/contact error', err);
@@ -195,7 +199,7 @@ const ContactSection = () => {
               <SectionHeader
                 title="Parliamo del"
                 highlight="tuo prossimo PC"
-                subtitle="Inviaci un primo contatto. Riceverai via email il questionario per qualificare la richiesta e scegliere il livello di preventivo."
+                subtitle="Inviaci un primo contatto. Per una nuova build riceverai via email il questionario per qualificare la richiesta e scegliere il livello di preventivo."
                 alignment="left"
               />
               
@@ -249,6 +253,25 @@ const ContactSection = () => {
                   </div>
                 </div>
                 
+                <div>
+                  <label htmlFor="requestType" className="block text-sm font-medium text-neutral-300 mb-1">
+                    Di cosa hai bisogno?
+                  </label>
+                  <select
+                    id="requestType"
+                    value={formData.requestType}
+                    onChange={handleChange}
+                    aria-required="true"
+                    className="w-full px-4 py-3 bg-neutral-800 border border-neutral-700 rounded-md focus:outline-none focus:ring-2 focus:ring-primary text-white"
+                    required
+                  >
+                    <option value="" disabled>Scegli il tipo di richiesta</option>
+                    <option value="build">Nuova build</option>
+                    <option value="support">Riparazione o ottimizzazione</option>
+                    <option value="other">Altro</option>
+                  </select>
+                </div>
+
                 <div>
                   <label htmlFor="subject" className="block text-sm font-medium text-neutral-300 mb-1">
                     Oggetto

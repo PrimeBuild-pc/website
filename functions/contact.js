@@ -103,6 +103,29 @@ async function sendEmail(apiKey, payload) {
   });
 }
 
+const REQUEST_TYPES = {
+  build: 'Nuova build',
+  support: 'Riparazione o ottimizzazione',
+  other: 'Altro',
+};
+
+function buildAcknowledgement(name) {
+  const subject = 'Abbiamo ricevuto la tua richiesta | Prime Build';
+  const text = `Ciao ${name},
+
+abbiamo ricevuto il tuo messaggio e ti risponderemo il prima possibile.
+
+Se vuoi aggiungere dettagli, puoi rispondere direttamente a questa email.
+
+Team Prime Build`;
+  const html = `<p>Ciao ${escapeHtml(name)},</p>
+<p>abbiamo ricevuto il tuo messaggio e ti risponderemo il prima possibile.</p>
+<p>Se vuoi aggiungere dettagli, puoi rispondere direttamente a questa email.</p>
+<p>Team Prime Build</p>`;
+
+  return { subject, text, html };
+}
+
 function buildConfirmation(name, qualificationFormUrl) {
   const safeName = escapeHtml(name);
   const safeUrl = escapeHtml(qualificationFormUrl);
@@ -125,8 +148,6 @@ Se dopo aver acquistato il Preventivo Completo decidi di affidare comunque a Pri
 
 I preventivi riflettono prezzi e disponibilità presenti nel momento in cui vengono preparati. Il mercato dei componenti può cambiare rapidamente e Prime Build non vende direttamente i singoli componenti. Se rileviamo un prezzo particolarmente alto, te lo comunichiamo con trasparenza e, quando ci sono indicazioni concrete di un possibile calo a breve, possiamo consigliarti di attendere.
 
-Se ci hai contattato per assistenza relativa a un servizio già in corso, puoi rispondere direttamente a questa email senza compilare il questionario.
-
 Team Prime Build`;
   const html = `<p>Ciao ${safeName},</p>
 <p>abbiamo ricevuto il tuo primo contatto.</p>
@@ -138,7 +159,6 @@ Team Prime Build`;
 <p>Include la stessa analisi, con in più il modello esatto di ogni componente, i link di acquisto, i prezzi consigliati rilevati al momento della ricerca e una checklist completa di compatibilità. È pensato per chi vuole poter acquistare e assemblare la build in autonomia.</p>
 <p>Se dopo aver acquistato il Preventivo Completo decidi di affidare comunque a Prime Build l'assemblaggio, i €25 già pagati verranno sottratti dal costo della manodopera.</p>
 <p>I preventivi riflettono prezzi e disponibilità presenti nel momento in cui vengono preparati. Il mercato dei componenti può cambiare rapidamente e Prime Build non vende direttamente i singoli componenti. Se rileviamo un prezzo particolarmente alto, te lo comunichiamo con trasparenza e, quando ci sono indicazioni concrete di un possibile calo a breve, possiamo consigliarti di attendere.</p>
-<p>Se ci hai contattato per assistenza relativa a un servizio già in corso, puoi rispondere direttamente a questa email senza compilare il questionario.</p>
 <p>Team Prime Build</p>`;
 
   return { subject, text, html };
@@ -228,7 +248,7 @@ export const onRequestPost = async (context) => {
       return jsonResponse({ success: false, error: 'Invalid JSON' }, 400, allowOrigin);
     }
     if (!data || typeof data !== 'object' || Array.isArray(data)
-      || ['name', 'email', 'subject', 'message', 'turnstileToken', 'website'].some(key => data[key] !== undefined && typeof data[key] !== 'string')) {
+      || ['name', 'email', 'subject', 'message', 'turnstileToken', 'website', 'requestType'].some(key => data[key] !== undefined && typeof data[key] !== 'string')) {
       return jsonResponse({ success: false, error: 'Invalid fields' }, 400, allowOrigin);
     }
 
@@ -242,6 +262,9 @@ export const onRequestPost = async (context) => {
     const subject = cleanLine(data.subject, 150);
     const message = clean(data.message, 5000);
     const turnstileToken = clean(data.turnstileToken, 4096);
+    // Unknown or missing values (e.g. a cached old page) never get the questionnaire.
+    const requestType = Object.hasOwn(REQUEST_TYPES, data.requestType) ? data.requestType : 'other';
+    const requestLabel = REQUEST_TYPES[requestType];
 
     if (!name || !email || !subject || !message || !turnstileToken) {
       return jsonResponse({ success: false, error: 'Missing fields' }, 400, allowOrigin);
@@ -271,10 +294,11 @@ export const onRequestPost = async (context) => {
     const html =
       `<p><strong>Nome:</strong> ${escapeHtml(name)}</p>
        <p><strong>Email:</strong> ${escapeHtml(email)}</p>
+       <p><strong>Tipo:</strong> ${requestLabel}</p>
        <p><strong>Oggetto:</strong> ${escapeHtml(subject)}</p>
        <p><strong>Messaggio:</strong><br/>${escapeHtml(message).replace(/\n/g, '<br/>')}</p>`;
     const plain =
-      `Nome: ${name}\nEmail: ${email}\nOggetto: ${subject}\nMessaggio:\n${message}`;
+      `Nome: ${name}\nEmail: ${email}\nTipo: ${requestLabel}\nOggetto: ${subject}\nMessaggio:\n${message}`;
 
     let notificationSent = false;
     try {
@@ -302,7 +326,9 @@ export const onRequestPost = async (context) => {
       }
 
       notificationSent = true;
-      const confirmation = buildConfirmation(name, qualificationFormUrl);
+      const confirmation = requestType === 'build'
+        ? buildConfirmation(name, qualificationFormUrl)
+        : buildAcknowledgement(name);
       const confirmationResponse = await sendEmail(resendApiKey, {
         from: `Prime Build Preventivi <${fromEmail}>`,
         to: [email],
