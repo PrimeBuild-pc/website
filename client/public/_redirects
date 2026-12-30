@@ -11,5 +11,8 @@ https://www.primebuild.website/* https://primebuild.website/:splat 301
 /guide-materials/discord-revisione-v5/scripts/PrimeBuild-Diagnostica.ps1 /guides/driver-latencymon/ 301
 /guide-materials/discord-revisione-v5/pdf/* /guides/ 301
 
+# Short link for the quote request form (WhatsApp/Instagram auto-replies)
+/preventivo https://docs.google.com/forms/d/e/1FAIpQLSfXO6-BVQ3x1WLDlxpp7B534U8xIxymD7QbP8MId0fcf_9Yqw/viewform 302
+
 # SPA fallback - all routes go to index.html
 /*    /index.html   200
