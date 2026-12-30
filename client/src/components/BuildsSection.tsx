@@ -149,9 +149,7 @@ const BuildsSection = () => {
 
                   <div className="mt-8">
                     <a
-                      href="https://docs.google.com/forms/d/e/1FAIpQLSfXO6-BVQ3x1WLDlxpp7B534U8xIxymD7QbP8MId0fcf_9Yqw/viewform?usp=sharing"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href="#contact"
                       className="button-primary"
                     >
                       Richiedi preventivo
