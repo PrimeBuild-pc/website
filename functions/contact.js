@@ -109,16 +109,18 @@ const REQUEST_TYPES = {
   other: 'Altro',
 };
 
-function buildAcknowledgement(name) {
+// Auto-replies go to an unverified address: never echo submitted text, or anyone could
+// send their own links to a third party from our domain.
+function buildAcknowledgement() {
   const subject = 'Abbiamo ricevuto la tua richiesta | Prime Build';
-  const text = `Ciao ${name},
+  const text = `Ciao,
 
 abbiamo ricevuto il tuo messaggio e ti risponderemo il prima possibile.
 
 Se vuoi aggiungere dettagli, puoi rispondere direttamente a questa email.
 
 Team Prime Build`;
-  const html = `<p>Ciao ${escapeHtml(name)},</p>
+  const html = `<p>Ciao,</p>
 <p>abbiamo ricevuto il tuo messaggio e ti risponderemo il prima possibile.</p>
 <p>Se vuoi aggiungere dettagli, puoi rispondere direttamente a questa email.</p>
 <p>Team Prime Build</p>`;
@@ -126,11 +128,10 @@ Team Prime Build`;
   return { subject, text, html };
 }
 
-function buildConfirmation(name, qualificationFormUrl) {
-  const safeName = escapeHtml(name);
+function buildConfirmation(qualificationFormUrl) {
   const safeUrl = escapeHtml(qualificationFormUrl);
   const subject = 'Abbiamo ricevuto la tua richiesta | Prime Build';
-  const text = `Ciao ${name},
+  const text = `Ciao,
 
 abbiamo ricevuto il tuo primo contatto.
 
@@ -149,7 +150,7 @@ Se dopo aver acquistato il Preventivo Completo decidi di affidare comunque a Pri
 I preventivi riflettono prezzi e disponibilità presenti nel momento in cui vengono preparati. Il mercato dei componenti può cambiare rapidamente e Prime Build non vende direttamente i singoli componenti. Se rileviamo un prezzo particolarmente alto, te lo comunichiamo con trasparenza e, quando ci sono indicazioni concrete di un possibile calo a breve, possiamo consigliarti di attendere.
 
 Team Prime Build`;
-  const html = `<p>Ciao ${safeName},</p>
+  const html = `<p>Ciao,</p>
 <p>abbiamo ricevuto il tuo primo contatto.</p>
 <p>Per preparare una proposta adatta alle tue esigenze, completa il questionario: ci aiuterà a valutare budget, utilizzo, giochi o software, risoluzione, componenti già disponibili, preferenze e tempistiche.</p>
 <p><a href="${safeUrl}" style="display:inline-block;padding:12px 20px;border-radius:6px;background:#ff6600;color:#000;text-decoration:none;font-weight:700">Completa il questionario</a></p>
@@ -327,8 +328,8 @@ export const onRequestPost = async (context) => {
 
       notificationSent = true;
       const confirmation = requestType === 'build'
-        ? buildConfirmation(name, qualificationFormUrl)
-        : buildAcknowledgement(name);
+        ? buildConfirmation(qualificationFormUrl)
+        : buildAcknowledgement();
       const confirmationResponse = await sendEmail(resendApiKey, {
         from: `Prime Build Preventivi <${fromEmail}>`,
         to: [email],

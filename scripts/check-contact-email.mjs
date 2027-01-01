@@ -54,7 +54,7 @@ assert.equal(resendPayloads[0].reply_to, 'cliente@example.com');
 assert.match(resendPayloads[0].subject, /^\[PRIMO CONTATTO\]/);
 assert.deepEqual(resendPayloads[1].to, ['cliente@example.com']);
 assert.equal(resendPayloads[1].reply_to, 'preventivi@primebuild.website');
-assert.match(resendPayloads[1].html, /Ciao Lorenzo &amp; Co/);
+assert.doesNotMatch(resendPayloads[1].html + resendPayloads[1].text, /Lorenzo/, 'Auto-reply must not echo the submitted name');
 assert.match(resendPayloads[1].html, /Completa il questionario/);
 assert.match(resendPayloads[1].text, /PREVENTIVO COMPLETO — €25/);
 assert.match(resendPayloads[1].text, /Include la stessa analisi/);
@@ -93,6 +93,6 @@ resendStatus = 200;
 for (const requestType of ['support', 'other', 'toString', undefined]) {
   const sent = resendPayloads.length;
   assert.equal((await send({ requestType })).status, 200);
-  assert.doesNotMatch(resendPayloads[sent + 1].text + resendPayloads[sent + 1].html, /questionario|docs\.google/);
+  assert.doesNotMatch(resendPayloads[sent + 1].text + resendPayloads[sent + 1].html, /questionario|docs\.google|Ciao Test/);
 }
 console.log('Contact email flow, JSON types and body limit checks passed.');
