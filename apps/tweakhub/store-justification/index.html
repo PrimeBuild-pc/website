@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TweakHub - Microsoft Store capability justification</title>
+<meta name="description" content="Why TweakHub uses runFullTrust and unvirtualizedResources (Flexible Virtualization), with test evidence.">
+<link rel="icon" href="/favicon.ico">
+<style>:root { color-scheme: dark; --bg: #050505; --fg: #f5f5f5; --muted: #a1a1aa; --line: #27272a; --card: #0f0f11; --accent: #ff6a00; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header, main, footer { max-width: 960px; margin: 0 auto; padding: 0 16px; }
+header { padding-top: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--line); color: var(--muted); }
+header a { color: var(--fg); text-decoration: none; }
+.brand { font-family: Montserrat, system-ui, sans-serif; font-weight: 700; color: var(--accent); }
+main { padding-top: 24px; padding-bottom: 48px; }
+h1, h2, h3 { font-family: Montserrat, system-ui, sans-serif; line-height: 1.25; }
+h1 { font-size: 1.9rem; margin: 0.4em 0; }
+h2 { font-size: 1.4rem; margin-top: 2em; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+h3 { font-size: 1.1rem; margin-top: 1.6em; }
+a { color: var(--accent); }
+p, li { overflow-wrap: anywhere; }
+code { font: 0.88em ui-monospace, Consolas, monospace; background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; }
+pre { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow-x: auto; white-space: pre-wrap; }
+pre code { border: 0; padding: 0; background: none; }
+blockquote { margin: 1em 0; padding: 8px 16px; border-left: 3px solid var(--accent); background: var(--card); }
+table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1em 0; font-size: 0.92em; }
+th, td { border: 1px solid var(--line); padding: 6px 10px; vertical-align: top; text-align: left; }
+th { background: var(--card); }
+img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
+.meta { color: var(--muted); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin: 16px 0; }
+footer { color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; padding-bottom: 32px; font-size: 0.9em; }
+</style>
+</head>
+<body>
+<header><a href="/" class="brand">Prime Build</a> <span>/</span> <a href="/apps/tweakhub/support/">TweakHub support</a></header>
+<main>
+<p class="meta">Public copy of the TweakHub capability justification for the Microsoft Store (policy 10.6.3). Support: <a href="mailto:primebuild.official@gmail.com">primebuild.official@gmail.com</a>. Evidence files: <a href="evidence/">screenshots, manifests and test scripts</a>.</p>
+<h1>TweakHub: Microsoft Store capability justification (policy 10.6.3)</h1>
+<p>Product ID <code>9P5R2R5TRKL3</code> · package <code>LorenzoMassafra.TweakHub</code> · package for resubmission: <code>1.9.0.0</code> (x64, manifest <code>packaging/msix/AppxManifest.xml</code>, Store build = <code>-p:StorePackage=true</code>, compile symbol <code>MSIX_STORE</code>). Support: <code>primebuild.official@gmail.com</code> · support page <code>https://primebuild.website/apps/tweakhub/support/</code> · privacy policy <code>https://primebuild.website/apps/tweakhub/privacy/</code> · public copy of this document <code>https://primebuild.website/apps/tweakhub/store-justification/</code> · source: <code>https://github.com/PrimeBuild-pc/TweakHub</code> (MIT).</p>
+<p>This version answers the report of <strong>3 Dec 2026</strong>, which denied <code>allowElevation</code> and <code>unvirtualizedResources</code> again and asked for the points answered in section 2. What changed in the package since that report:</p>
+<ol type="1">
+<li><strong><code>allowElevation</code> is removed.</strong> The packaged process never elevates itself; the elevated restart of TweakHub is switched off in the Store build. Single operations that need administrator rights still start one System32 tool through the standard UAC prompt; on Windows 11 this works without the capability (tested, section 3).</li>
+<li><strong><code>unvirtualizedResources</code> is narrowed to Flexible Virtualization</strong>: one excluded folder (<code>%LOCALAPPDATA%\TweakHub</code>) and 18 excluded HKCU keys, the exact keys the built-in tweaks write. Every other HKCU and AppData write of the package stays virtualized.</li>
+<li><strong>Custom content is boxed in</strong> (Store build only): custom registry tweaks and playbooks may only target the 18 HKCU keys plus 8 HKLM performance keys, never a deny list of sensitive locations; user-written scripts cannot run as administrator; playbook packages cannot bring scripts.</li>
+<li><strong>Backup integrity and consent</strong>: the registry backup is now read back from disk and compared before any write, and the change is refused if that fails; every tweak apply in the Store build shows the exact keys, values and commands and waits for confirmation.</li>
+</ol>
+<p>Everything below was read from the code of this repository or measured on the test VM. Where something was <strong>not</strong> tested, it says so (section 5).</p>
+<hr />
+<h2 id="1-text-entered-in-partner-center">1. Text entered in Partner Center</h2>
+<p>Each restricted-capability field accepts at most 500 characters; the answers to every question are in "Notes for certification" (limit 6,000) and in section 2.</p>
+<p><strong>runFullTrust</strong> (≤500)</p>
+<blockquote>
+<p>TweakHub (WPF/.NET) is a Windows 11 tuning and diagnostics utility. It changes real Windows settings the user selects (registry, services, power plans, drivers) through Win32 APIs and System32 tools a UWP app cannot call, so it runs as a full-trust packaged desktop app. No service, driver, scheduled task or auto-start is installed. Full 10.6.3 answers and VM test logs: <a href="https://primebuild.website/apps/tweakhub/store-justification/">https://primebuild.website/apps/tweakhub/store-justification/</a></p>
+</blockquote>
+<p><strong>unvirtualizedResources</strong> (≤500)</p>
+<blockquote>
+<p>Narrowed to Flexible Virtualization (Windows 11 only): excluded are %LOCALAPPDATA%\TweakHub (backups, undo, logs shared with the elevated child) and 18 HKCU keys the built-in tweaks write; all other HKCU/AppData writes stay virtualized (VM-tested). Custom tweaks/playbooks: only those keys plus 8 HKLM performance keys; policies, autorun, security, credentials, browsers, other apps blocked. Key list: <a href="https://primebuild.website/apps/tweakhub/store-justification/">https://primebuild.website/apps/tweakhub/store-justification/</a></p>
+</blockquote>
+<p><strong>allowElevation</strong>: removed from the manifest.</p>
+<p><strong>Notes for certification</strong>: the text in the code block below.</p>
+<pre class="text"><code>TweakHub 1.9.0 - notes for certification (answers to the 3 Dec 2026 report)
+Full answers, key catalogue and VM logs: https://primebuild.website/apps/tweakhub/store-justification/
+Support: primebuild.official@gmail.com
+
+CHANGES: allowElevation removed; the app never restarts itself elevated. unvirtualizedResources narrowed from package-wide to Flexible Virtualization: ExcludedDirectory $(KnownFolder:LocalAppData)\TweakHub and 18 ExcludedKeys, all HKCU (list on the page above). Desktop6 switches stay only as a pre-Windows-11 fallback; MinVersion is Windows 11, where the lists apply (tested).
+
+1 PATHS. All app data is in %LOCALAPPDATA%\TweakHub\Store: Data (settings, registry-backup.json, operations.jsonl log, Undo\&lt;scope&gt;\ undo and startup backups, Logs\ playbook logs), Apps (tools the user downloads), Machine (pending-restart state). The UI and the elevated child exchange data only through these files and through one named pipe per operation (output text). Other files: temp scripts in %TEMP% (hash-checked, deleted), driver backups in Documents\TweakHub\Drivers, %ProgramData%\TweakHub-DriverBackups and TweakHub-Tron-* (admin-only, only when the user runs those tools).
+2 HKCU CATALOGUE. 18 keys, each with the tweaks that use it, on the page above. A unit test fails the build if a built-in tweak writes an HKCU key not in the manifest list.
+3 CUSTOM CONTENT. Store build: custom tweaks and playbook values must be under the 18 HKCU keys or 8 HKLM performance keys, and are refused under \Policies\, Run/RunOnce, Winlogon, IFEO, Active Setup, ShellEx, Shell Folders, Environment, Classes, Services, Lsa, SecurityProviders, Windows Defender, Credentials, Cryptography, Protect, Internet Settings, browser vendor keys, and values such as SCRNSAVE.EXE, Shell, Userinit, BootExecute, Debugger. Checked at save, at import, before every run.
+4 HKLM. The packaged process never writes HKLM (no rights at medium IL). HKLM, HKCU\Software\Policies, services, power plans and driver store are written only by the elevated child.
+5 ELEVATED CHILD. One process per confirmed operation, started with ShellExecute runas (UAC every time): reg.exe or powercfg.exe from System32 with fixed arguments, or powershell.exe running a script that TweakHub generated from fixed templates (values passed as escaped literals) or that ships in the package; the child refuses the script if its SHA-256 differs from the approved copy. No long-running worker, no service, no command channel. A playbook can only reference built-in operations and custom registry tweaks; it cannot pass commands, executables, arguments or paths outside the allowlist, and packages with scripts are refused. User scripts never run as administrator in the Store build.
+6 CONSENT. Every apply shows the exact key, value and command (reg.exe/powercfg/Set-Service lines) and needs a click on Apply; playbooks show a preflight with each step and administrator steps.
+7 BACKUP. The original value is written to registry-backup.json (atomic write), read back and compared before the change; if writing or verifying fails, nothing is changed and the failure is logged.
+8 UNDO. Undo restores only if the current value still equals what TweakHub last wrote (type and data), checked in the UI and again inside the elevated script; otherwise it stops, logs restore_conflict and keeps the backup. A failed write is rolled back the same way.
+9 CRASH. Each value is backed up before it is written, so after a crash every change made so far has a backup and shows as applied with Restore. A playbook stops at the first failed step and never resumes on its own. An interrupted rollback is marked and the backup kept.
+10 UNINSTALL. Windows changes stay; restore them first (stated in the app, Settings &gt; Before you uninstall, and on the support page). Then delete %LOCALAPPDATA%\TweakHub, Documents\TweakHub and %ProgramData%\TweakHub-* folders, HKLM\SOFTWARE\TweakHub\StartupBackups and the &quot;TweakHub Outbound&quot; firewall rules.
+11 ASSURANCE. unvirtualizedResources is used only for the listed folder and keys, only for user-selected TweakHub operations described here, never for undisclosed changes or third-party app data.
+
+Safe smoke test: start TweakHub, open Devices, Links and Security, preview a registry tweak, open Settings. To see elevation: apply one HKLM tweak, accept UAC, then Restore it.</code></pre>
+<hr />
+<h2 id="2-point-by-point-answers">2. Point-by-point answers</h2>
+<h3 id="21-exact-file-system-paths">2.1 Exact file-system paths</h3>
+<p>All data TweakHub writes for itself is under <strong><code>%LOCALAPPDATA%\TweakHub\Store</code></strong> (<code>AppDataPath.RootPath</code> in the Store build), the only excluded directory:</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Content</th>
+<th>Written by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Store\Data\</code></td>
+<td>settings, favourites, custom tweaks, playbooks (<code>*.json</code>)</td>
+<td>UI</td>
+</tr>
+<tr>
+<td><code>Store\Data\Undo\&lt;scope&gt;\registry-backup.json</code></td>
+<td>original value of every registry value TweakHub changed, plus the last value it wrote (<code>LastApplied</code>)</td>
+<td>UI, before every change</td>
+</tr>
+<tr>
+<td><code>Store\Data\Undo\&lt;scope&gt;\operations.jsonl</code></td>
+<td>log of every apply, rollback, restore and conflict</td>
+<td>UI</td>
+</tr>
+<tr>
+<td><code>Store\Data\Undo\&lt;scope&gt;\startup-backups\</code>, <code>disabled-services.json</code>, <code>dns-backup.json</code>, <code>applied-tweaks.json</code>, <code>network-adapters.json</code>, <code>disabled-devices.json</code>, <code>third-party-consent.json</code></td>
+<td>undo data of the other pages</td>
+<td>UI; the startup backup file is written by the elevated child (2.5)</td>
+</tr>
+<tr>
+<td><code>Store\Data\Logs\playbook-&lt;name&gt;-last.log</code></td>
+<td>result of the last playbook run</td>
+<td>UI</td>
+</tr>
+<tr>
+<td><code>Store\Apps\</code></td>
+<td>tools the user chose to download</td>
+<td>UI</td>
+</tr>
+<tr>
+<td><code>Store\Machine\pending-restarts.json</code></td>
+<td>changes that wait for a restart</td>
+<td>UI</td>
+</tr>
+<tr>
+<td><code>%LOCALAPPDATA%\TweakHub\crash.log</code></td>
+<td>unhandled exceptions</td>
+<td>UI</td>
+</tr>
+</tbody>
+</table>
+<p><code>&lt;scope&gt;</code> is a SHA-256 of the machine GUID and the user SID, so a copied profile never restores another PC's values.</p>
+<p>UI-to-worker coordination: the elevated child gets the script path and its SHA-256 on its command line, reads the backup files above where needed, and sends its output back through one named pipe created for that operation. Nothing else is shared.</p>
+<p>Outside that folder, written only when the user starts the matching feature: temporary scripts in <code>%TEMP%</code> (<code>TweakHub-*</code>, deleted after the run; <code>%TEMP%</code> is an existing folder and not redirected, tested), driver backups in <code>Documents\TweakHub\Drivers</code> (Documents is not virtualized), <code>%ProgramData%\TweakHub-DriverBackups</code> and <code>%ProgramData%\TweakHub-Tron-*</code> (written by the elevated child), <code>HKLM\SOFTWARE\TweakHub\StartupBackups\</code> (backups of machine-wide startup entries, elevated child), files the user exports through a Save dialog.</p>
+<h3 id="22-built-in-registry-catalogue-hkcu">2.2 Built-in registry catalogue (HKCU)</h3>
+<p>Excluded keys = <code>StoreRegistryPolicy.UserKeys</code> = <code>ExcludedKeys</code> in the manifest (<code>StoreRegistryPolicyTests.ManifestExcludesExactlyThePolicyUserKeys</code>). <code>StoreRegistryPolicyTests.EveryBuiltInUserValueWrittenByThePackageIsExcludedFromVirtualization</code> loads the whole built-in catalogue and fails if any HKCU value the packaged process writes is outside this list.</p>
+<table>
+<thead>
+<tr>
+<th>HKCU key (subkeys included)</th>
+<th>Category</th>
+<th>Values written by built-in tweaks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Control Panel\Desktop</code> (and <code>\WindowMetrics</code>)</td>
+<td>Responsiveness, visual effects</td>
+<td><code>MenuShowDelay</code>; <code>WindowMetrics\MinAnimate</code></td>
+</tr>
+<tr>
+<td><code>Control Panel\Mouse</code></td>
+<td>Input</td>
+<td><code>MouseSpeed</code>, <code>MouseThreshold1</code>, <code>MouseThreshold2</code> (mouse acceleration)</td>
+</tr>
+<tr>
+<td><code>Software\Microsoft\DirectX\UserGpuPreferences</code></td>
+<td>Gaming</td>
+<td><code>DirectXUserGlobalSettings</code> (optimisations for windowed games)</td>
+</tr>
+<tr>
+<td><code>Software\Microsoft\Siuf\Rules</code></td>
+<td>Privacy</td>
+<td><code>NumberOfSIUFInPeriod</code> (feedback requests)</td>
+</tr>
+<tr>
+<td><code>Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo</code></td>
+<td>Privacy</td>
+<td><code>Enabled</code> (advertising ID)</td>
+</tr>
+<tr>
+<td><code>Software\Microsoft\Windows\CurrentVersion\Applets\Regedit</code></td>
+<td>Startup page</td>
+<td><code>LastKey</code>, so "Open in Registry Editor" opens at the selected entry</td>
+</tr>
+<tr>
+<td><code>Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager</code></td>
+<td>Privacy</td>
+<td><code>SilentInstalledAppsEnabled</code>, <code>SoftLandingEnabled</code>, <code>SystemPaneSuggestionsEnabled</code> and four <code>SubscribedContent-&lt;id&gt;Enabled</code> values (suggestions and tips)</td>
+</tr>
+<tr>
+<td><code>Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced</code></td>
+<td>Start, taskbar</td>
+<td><code>Start_IrisRecommendations</code>; <code>TaskbarDeveloperSettings\TaskbarEndTask</code></td>
+</tr>
+<tr>
+<td><code>Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize</code></td>
+<td>Startup</td>
+<td><code>StartupDelayInMSec</code></td>
+</tr>
+<tr>
+<td><code>Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects</code></td>
+<td>Visual effects</td>
+<td><code>VisualFXSetting</code></td>
+</tr>
+<tr>
+<td><code>Software\Microsoft\Windows\CurrentVersion\GameDVR</code></td>
+<td>Gaming</td>
+<td><code>AppCaptureEnabled</code></td>
+</tr>
+<tr>
+<td><code>Software\Microsoft\Windows\CurrentVersion\Privacy</code></td>
+<td>Privacy</td>
+<td><code>TailoredExperiencesWithDiagnosticDataEnabled</code></td>
+</tr>
+<tr>
+<td><code>Software\Microsoft\Windows\CurrentVersion\PushNotifications</code></td>
+<td>Notifications</td>
+<td><code>ToastEnabled</code></td>
+</tr>
+<tr>
+<td><code>Software\Microsoft\Windows\CurrentVersion\Search</code></td>
+<td>Search</td>
+<td><code>BingSearchEnabled</code></td>
+</tr>
+<tr>
+<td><code>Software\Microsoft\Windows\CurrentVersion\SearchSettings</code></td>
+<td>Search</td>
+<td><code>IsDynamicSearchBoxEnabled</code></td>
+</tr>
+<tr>
+<td><code>Software\Microsoft\Windows\CurrentVersion\Themes\Personalize</code></td>
+<td>Appearance</td>
+<td><code>EnableTransparency</code></td>
+</tr>
+<tr>
+<td><code>Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement</code></td>
+<td>Privacy</td>
+<td><code>ScoobeSystemSettingEnabled</code> ("finish setting up" prompts)</td>
+</tr>
+<tr>
+<td><code>System\GameConfigStore</code></td>
+<td>Gaming</td>
+<td><code>GameDVR_FSEBehaviorMode</code>, <code>GameDVR_HonorUserFSEBehaviorMode</code>, <code>GameDVR_DXGIHonorFSEWindowsCompatible</code> (fullscreen optimisations)</td>
+</tr>
+</tbody>
+</table>
+<p><code>HKCU\Software\Policies\Microsoft\Windows\Explorer</code> (<code>DisableNotificationCenter</code>, <code>DisableSearchBoxSuggestions</code>) and <code>\WindowsCopilot</code> (<code>TurnOffWindowsCopilot</code>) are also used by built-in tweaks, but a standard user cannot write <code>HKCU\Software\Policies</code>, so those values are written only by the elevated child (outside the package) and need no exclusion.</p>
+<h3 id="23-custom-tweak-and-playbook-boundaries-protected-locations">2.3 Custom tweak and playbook boundaries; protected locations</h3>
+<p>Store build only (<code>StoreRegistryPolicy</code>, <code>StoreDistribution.IsStoreBuild</code>):</p>
+<ul>
+<li><strong>Allowlist.</strong> A custom registry tweak (and any custom tweak a playbook references) must be under one of the 18 HKCU keys above or one of 8 HKLM performance keys: <code>SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile</code>, <code>SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching</code>, <code>SYSTEM\CurrentControlSet\Control\CrashControl</code>, <code>\GraphicsDrivers</code>, <code>\Power\PowerThrottling</code>, <code>\PriorityControl</code>, <code>\Session Manager\Memory Management\PrefetchParameters</code>, <code>\Session Manager\Power</code>. Playbook "Registry" steps were already limited to per-device interrupt and USB power values TweakHub itself writes (<code>PlaybookService.IsAllowedRegistryValue</code>).</li>
+<li><strong>Deny list, on top of the allowlist</strong>, any hive: key paths containing <code>\Policies\</code>, <code>\Run\</code>, <code>\RunOnce\</code>, <code>\RunServices</code>, <code>\Winlogon\</code>, <code>\Image File Execution Options\</code>, <code>\Active Setup\</code>, <code>\ShellEx</code>, <code>\ShellIconOverlayIdentifiers\</code>, <code>\Shell Folders\</code>, <code>\Environment\</code>, <code>\Classes\</code>, <code>\Services\</code>, <code>\Lsa\</code>, <code>\SecurityProviders\</code>, <code>\Windows Defender</code>, <code>\Credentials\</code>, <code>\Cryptography\</code>, <code>\Protect\</code>, <code>\Internet Settings\</code>, <code>\AppCertDlls\</code>, <code>\KnownDLLs\</code>, <code>\Google\</code>, <code>\Mozilla\</code>, <code>\BraveSoftware\</code>, <code>\Edge\</code>, <code>\Opera Software\</code>; value names <code>SCRNSAVE.EXE</code>, <code>BootExecute</code>, <code>SetupExecute</code>, <code>Shell</code>, <code>Userinit</code>, <code>Load</code>, <code>Run</code>, <code>AppInit_DLLs</code>, <code>Debugger</code>. So custom content cannot touch security settings, credential or DPAPI stores, browser data or policies, other applications' keys, autorun persistence or policy keys.</li>
+<li><strong>Where it is enforced</strong>: when a custom tweak is saved (<code>UserDataService.ValidateCustomTweak</code>, also used by profile and playbook-package import), in the playbook preflight, and immediately before every apply (<code>RegistryTweaksPage.ApplyCustomTweak_Click</code>, <code>PlaybookService.ExecuteTweak</code>). A second guard in <code>RegistryService</code> refuses any HKCU write by the packaged process outside the excluded keys, so nothing can be written silently into the private hive.</li>
+<li><strong>Scripts</strong>: in the Store build a user-written script cannot be marked "run as administrator" (the option is hidden and refused at save, import and run); it runs with the user's own medium-integrity rights, like a script the user starts in their own terminal. A playbook package that contains scripts is refused at import.</li>
+<li>Tested by <code>StoreRegistryPolicyTests.CustomContentStaysInsideTheAllowlist</code> (13 cases) and <code>StorePackageTests.CustomContentIsLimitedToTheDocumentedLocationsAndCannotElevate</code> (run with <code>-p:StorePackage=true</code>).</li>
+</ul>
+<p>Built-in features that touch protected areas, disclosed individually: the <strong>Startup</strong> page lists autorun entries and lets the user <em>disable</em> one (its full content is saved first) and later restore exactly that entry; in the Store build both actions run in the elevated child against <code>HKEY_USERS\&lt;user SID&gt;</code> (tested, section 3), so no autorun key is excluded from virtualization. The <strong>Policies</strong> page resets machine policy keys the user picks, after a backup. <strong>Security</strong> shows Defender and firewall status and opens Windows Security; the optional outbound-firewall rules are added through <code>New-NetFirewallRule</code> in the elevated child.</p>
+<h3 id="24-hklm-handling">2.4 HKLM handling</h3>
+<p>The packaged process runs at medium integrity and cannot write HKLM; it never tries (<code>RegistryService.RequiresElevation</code> routes every non-HKCU key, and <code>HKCU\Software\Policies</code>, to the elevated child). HKLM is written only by the elevated child. The elevated child has no package identity (<code>GetCurrentPackageFullName</code> = 15700, tested), so its writes go to the real registry.</p>
+<h3 id="25-elevated-worker-interface">2.5 Elevated-worker interface</h3>
+<p>There is no persistent worker. Each operation the user confirms starts <strong>one</strong> process through <code>ShellExecute</code> with the <code>runas</code> verb (standard UAC prompt every time):</p>
+<table>
+<thead>
+<tr>
+<th>Child</th>
+<th>Arguments</th>
+<th>Code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>%SystemRoot%\System32\reg.exe</code></td>
+<td><code>add</code>/<code>delete</code>, key, <code>/v</code> name, <code>/t</code> type, <code>/d</code> data, <code>/f</code>, built from the change being applied</td>
+<td><code>RegistryService.RunElevatedReg</code></td>
+</tr>
+<tr>
+<td><code>%SystemRoot%\System32\powercfg.exe</code></td>
+<td>fixed verbs for the power-plan feature</td>
+<td><code>PowerService.RunMutationAsync</code></td>
+</tr>
+<tr>
+<td><code>%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe</code></td>
+<td><code>-EncodedCommand</code> wrapper that reads one script file, checks its SHA-256 against the hash embedded by the UI, refuses it if it differs, runs it and returns output through a named pipe</td>
+<td><code>PowerShellService.ExecuteScriptAsync</code></td>
+</tr>
+</tbody>
+</table>
+<p>The scripts are either generated by TweakHub from fixed templates (registry groups, service start types, startup entries, DNS; every value inserted as an escaped PowerShell literal, <code>PowerShellService.Literal</code>) or bundled in the package (<code>BuiltInScripts</code>). Third-party maintenance scripts (WinUtil, Marius Heier latency tools) and Tron are only run after a separate consent that shows the SHA-256 of the downloaded file; the elevated window refuses a changed file.</p>
+<p>A playbook is a list of references (built-in tweak id, custom tweak id, built-in script id, winget id validated by regex, power-plan values, device class, service name from TweakHub's list, DNS preset). It cannot carry a command, an executable, PowerShell, command-line arguments or a registry path outside the allowlist; in the Store build it cannot carry scripts at all.</p>
+<h3 id="26-user-consent">2.6 User consent</h3>
+<ul>
+<li>Registry tweaks: in the Store build every apply opens a confirmation that lists the exact commands (for example <code>reg.exe add 'HKEY_CURRENT_USER\Control Panel\Mouse' /v 'MouseSpeed' /t REG_DWORD /d 0 /f</code>, or the <code>powercfg</code>/<code>Set-Service</code> lines) and needs <strong>Apply</strong>; high-risk tweaks also show the risk text. A "Preview" button shows the same text without applying.</li>
+<li>Custom tweaks: the confirmation shows the exact key, value name, type and data.</li>
+<li>Playbooks: a preflight lists every step, marks administrator steps and blocks invalid ones; the run starts only after confirmation; every administrator step shows UAC.</li>
+<li>Scripts: each built-in script has a confirmation describing what it does; the script text is viewable.</li>
+</ul>
+<h3 id="27-backup-integrity">2.7 Backup integrity</h3>
+<p><code>RegistryService.ApplyChangesAsync</code>: (1) reads the current type and data of every value; (2) stores them in <code>registry-backup.json</code> through an atomic write (temporary file, then replace; <code>JsonStore.Save</code>); (3) <strong>reads the file back and compares every original</strong> (<code>VerifySavedBackups</code>, new in 1.9.0); (4) only then writes. If (2) or (3) fails, the backup entries just added are discarded, the failure is logged in <code>operations.jsonl</code>, nothing is written and the UI reports failure (<code>StoreRegistryPolicyTests.ChangeIsBlockedWhenTheBackupCannotBeWritten</code>). A value whose original type cannot be restored is refused. An unreadable backup file is moved aside, never overwritten.</p>
+<h3 id="28-undo-limits">2.8 Undo limits</h3>
+<p>Each backup keeps the value TweakHub last wrote and verified (<code>LastApplied</code>). Restore (<code>RestoreValuesAsync</code>) proceeds only if the current type and data still equal it; if the user or another program changed the value since, restore stops, logs <code>restore_conflict</code> and keeps the backup, and the UI says the backup was kept. The same check is repeated inside the elevated script just before writing (<code>BuildRegScript</code> with an expected value), so a change made between the check and the write is not overwritten either. Rollback of a failed write uses the same conditional write. Startup entries: restore refuses if an entry with the same name already exists. Tested by <code>RegistryServiceTests.RestoreRefusesExternalChangeOfRegistryKindAndKeepsPersistentBackup</code> and <code>ConditionalRollbackLeavesExternalEditsAlone</code>.</p>
+<h3 id="29-crash-recovery">2.9 Crash recovery</h3>
+<ul>
+<li><strong>UI ends mid-change</strong>: the backup was saved and verified before the write, so after a restart the value shows as changed with its Restore button. A playbook runs its steps one at a time and stops at the first failure; it never resumes by itself.</li>
+<li><strong>Elevated child ends or times out</strong> (2-minute limit for registry groups): the UI checks every value afterwards; values not at the requested state are rolled back with the conditional write; if the rollback cannot be confirmed the backup is kept and marked <code>RollbackIncomplete</code>, and the user is told.</li>
+<li><strong>System stops</strong>: the backup file is replaced atomically, so it is either the old or the new complete file. Changes that need a restart are recorded in <code>pending-restarts.json</code> and verified at the next start.</li>
+</ul>
+<h3 id="210-persistence-and-uninstall">2.10 Persistence and uninstall</h3>
+<p>Uninstalling removes the package. It does not revert changes applied to Windows. Stated in the app (Store build, Settings, "Before you uninstall", six languages), on the support page and in the privacy policy.</p>
+<table>
+<thead>
+<tr>
+<th>Remains</th>
+<th>Where</th>
+<th>How to remove or keep</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Applied tweaks, policies, service start types, power-plan values, startup entries the user disabled</td>
+<td>Windows</td>
+<td>Restore from the app before uninstalling; or reinstall and restore</td>
+</tr>
+<tr>
+<td>Backups, undo records, logs, settings, downloaded tools</td>
+<td><code>%LOCALAPPDATA%\TweakHub</code></td>
+<td>Delete the folder (keep it to restore after a reinstall)</td>
+</tr>
+<tr>
+<td>Driver backups</td>
+<td><code>Documents\TweakHub\Drivers</code>, <code>%ProgramData%\TweakHub-DriverBackups</code></td>
+<td>Delete as administrator after restoring drivers if needed</td>
+</tr>
+<tr>
+<td>Tron run copy</td>
+<td><code>%ProgramData%\TweakHub-Tron-*</code></td>
+<td>Delete as administrator</td>
+</tr>
+<tr>
+<td>Backups of machine-wide startup entries</td>
+<td><code>HKLM\SOFTWARE\TweakHub\StartupBackups</code></td>
+<td>Restore the entries, or delete the key as administrator</td>
+</tr>
+<tr>
+<td>Outbound firewall rules the user added</td>
+<td>Windows Firewall, group "TweakHub Outbound"</td>
+<td>Remove them on the Security page, or in Windows Defender Firewall</td>
+</tr>
+<tr>
+<td>Apps installed through winget</td>
+<td>Windows</td>
+<td><code>winget uninstall</code> or Settings &gt; Apps</td>
+</tr>
+</tbody>
+</table>
+<p>Virtualized data in the package's private hive and <code>LocalCache</code> (custom scripts' own writes, for example) is removed by Windows with the package.</p>
+<h3 id="211-formal-assurance-unvirtualizedresources">2.11 Formal assurance (unvirtualizedResources)</h3>
+<p><code>unvirtualizedResources</code> is used solely to let the user-selected TweakHub operations described in this document reach the folder <code>%LOCALAPPDATA%\TweakHub</code> and the 18 HKCU keys listed in 2.2. It is not used for undisclosed system modifications or for third-party application data. Any change to the excluded list will be reflected in this document and in the manifest test.</p>
+<h3 id="212-allowelevation">2.12 allowElevation</h3>
+<p>Removed. The previous reports asked why it was needed; the answer is that it is not: on Windows 11 a packaged full-trust app can still start a non-packaged System32 tool through <code>runas</code> and the standard UAC prompt without declaring <code>allowElevation</code>, and that child runs without package identity (section 3). What the capability would add is elevating <strong>TweakHub itself</strong>; the Store build no longer does that (<code>Elevation.CanRestartElevated</code> is false, so bulk applies and playbooks show one UAC prompt per administrator step instead of one elevated restart). Least privilege therefore holds by construction: the UI stays at medium integrity, each administrator step is one short-lived System32 process with a fixed purpose, and no elevated process outlives its operation.</p>
+<hr />
+<h2 id="3-evidence-on-the-test-vm-windows-11-neurotune-w11">3. Evidence on the test VM (Windows 11, NeuroTune-W11)</h2>
+<p><strong>3 Dec 2026, package 1.9.0.0 as submitted</strong> (test-signed copy of the same Store build), VM <code>NeuroTune-W11</code>, Windows 11 build 26300, administrator account with UAC. Scripts: <code>evidence/probe/flex-run.ps1</code>, <code>flex-probe.ps1</code>, <code>flex-plain.ps1</code>, <code>flex-child.ps1</code>, <code>flex-verify.ps1</code>; full log: <code>evidence/vm-flex-1.9.0-verify.txt</code>.</p>
+<p>Method: <code>flex-run.ps1</code> installs the package, then starts <code>flex-probe.ps1</code> <strong>inside</strong> it (<code>Invoke-CommandInDesktopPackage</code>) from a task in the signed-in user's session with the limited UAC token, so the probe runs like TweakHub's UI: package identity, <strong>medium integrity</strong>. The probe repeats TweakHub's writes and starts the three kinds of elevated child through <code>runas</code>. <code>flex-verify.ps1</code> then checks everything from an ordinary process outside the package. UAC was set to elevate administrators without a prompt for the run only (no one can click the prompt in an automated run; the request still goes through the UAC service) and restored afterwards.</p>
+<table>
+<thead>
+<tr>
+<th>Check, seen from outside the package</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Probe process</td>
+<td>package identity <code>LorenzoMassafra.TweakHub_1.9.0.0_x64__2j208vxf88tt6</code>, Medium Mandatory Level</td>
+</tr>
+<tr>
+<td>HKCU value in an excluded key (<code>Control Panel\Mouse</code>, <code>Explorer\Advanced</code>, <code>Control Panel\Desktop</code> via <code>HKEY_USERS\&lt;SID&gt;</code>)</td>
+<td>in Windows</td>
+</tr>
+<tr>
+<td>HKCU value outside the list (<code>Control Panel\Keyboard</code>, <code>Software\TweakHubProbeUnlisted</code>, also via <code>HKEY_USERS\&lt;SID&gt;</code>)</td>
+<td><strong>not</strong> in Windows (private package hive)</td>
+</tr>
+<tr>
+<td>Backup written by the UI in <code>%LOCALAPPDATA%\TweakHub\Store\Data</code></td>
+<td>real path; the elevated child reads it</td>
+</tr>
+<tr>
+<td>Undo record written by the elevated child</td>
+<td>real path; the UI reads it</td>
+</tr>
+<tr>
+<td>New folder under <code>%LOCALAPPDATA%</code> (not excluded)</td>
+<td>redirected to <code>Packages\&lt;PFN&gt;\LocalCache</code></td>
+</tr>
+<tr>
+<td>Existing third-party folder (<code>%LOCALAPPDATA%\NVIDIA\DXCache</code>): delete a file, create a file</td>
+<td>both in Windows (shader-cache cleanup works)</td>
+</tr>
+<tr>
+<td><code>runas</code> reg.exe, powercfg.exe, powershell.exe <strong>without allowElevation</strong></td>
+<td>all started elevated (exit 0), High Mandatory Level, no package identity (<code>GetCurrentPackageFullName</code> = 15700)</td>
+</tr>
+<tr>
+<td>HKLM value written by elevated reg.exe</td>
+<td>in Windows</td>
+</tr>
+<tr>
+<td>User <code>Run</code> value written and another deleted by the elevated child through <code>HKEY_USERS\&lt;SID&gt;</code> (Startup page path)</td>
+<td>both in Windows</td>
+</tr>
+<tr>
+<td>Non-elevated powershell.exe started by the packaged process</td>
+<td>no package identity, medium integrity; its HKCU write is in Windows</td>
+</tr>
+</tbody>
+</table>
+<p>Conclusions: the exclusions do what the manifest says and nothing more; <code>allowElevation</code> is not needed for TweakHub's elevated children; the <code>desktop6</code> switches in the manifest are not applied on Windows 11 (an unlisted key stayed virtualized).</p>
+<p>Not reproduced: the earlier run of the same probe from a non-interactive task (S4U, full token, high integrity) is not counted. Its first version used <code>New-Item -Force</code>, which recreates an existing key; it emptied two keys of the VM test account (<code>Control Panel\Mouse</code>, <code>Control Panel\Desktop</code>), restored afterwards from <code>HKEY_USERS\.DEFAULT</code>. The probe now creates a key only when it is missing.</p>
+<p>Earlier evidence (27 Nov 2026, Windows 11 25H2 build 26200, scripts <code>probe/probe.ps1</code> etc., screenshots <code>vm-*.png</code>): with default virtualization, HKCU tweaks stay in the private package hive and the backup/undo records split between <code>LocalCache</code> and the real folder; with Flexible Virtualization only the listed keys reach Windows; HKLM keys cannot be listed (MakeAppx error <code>C00CE169</code>, <code>manifests/FlexHklm.makeappx-error.txt</code>).</p>
+<h2 id="4-earlier-reports">4. Earlier reports</h2>
+<ul>
+<li><strong>24 Nov 2026</strong>: both capabilities denied; answered with the package-wide manifest and VM tests (1.8.3.0).</li>
+<li><strong>3 Dec 2026</strong>: denied again; this document, package 1.9.0.0.</li>
+</ul>
+<h2 id="5-not-verified">5. Not verified</h2>
+<ul>
+<li>Microsoft's current wording of 10.6.3.</li>
+<li>The TweakHub UI was not driven on the VM; the probe scripts reproduce its mechanisms (package identity, the same HKCU writes, <code>runas</code> children) inside the real 1.9.0.0 Store package.</li>
+<li>Windows 11 builds other than the VM's (26300); the November tests ran on 26200.</li>
+<li>Package identity of non-elevated children was observed for a powershell.exe started by the probe inside the package, not for one started by TweakHub.exe itself.</li>
+<li>The HKCU catalogue test covers the tweak catalogue (<code>TweakService</code>); other pages were checked by a source scan for HKCU literals.</li>
+</ul>
+
+</main>
+<footer>© 2025–2026 Prime Build · <a href="/apps/tweakhub/support/">TweakHub support</a> · <a href="/">primebuild.website</a></footer>
+</body>
+</html>
